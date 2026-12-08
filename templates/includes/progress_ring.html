@@ -1,0 +1,14 @@
+{% with ring_size=size|default:92 pct=percent|default:0 %}
+<div class="relative inline-flex items-center justify-center shrink-0" style="width: {{ ring_size }}px; height: {{ ring_size }}px;">
+  <svg class="sm-ring-svg w-full h-full" viewBox="0 0 88 88" aria-hidden="true">
+    <circle class="sm-ring-track" cx="44" cy="44" r="36" stroke-width="7"></circle>
+    <circle class="sm-ring-value" cx="44" cy="44" r="36" stroke-width="7" data-sm-ring="{{ pct }}"></circle>
+  </svg>
+  <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+    <span class="font-display text-lg font-bold tabular-nums leading-none">{{ pct }}%</span>
+    {% if label %}
+      <span class="text-[10px] font-medium mt-1" style="color: var(--sm-text-muted);">{{ label }}</span>
+    {% endif %}
+  </div>
+</div>
+{% endwith %}

@@ -1,0 +1,358 @@
+{% extends 'base.html' %}
+
+{% block title %}Candidate Dashboard — SkillMatch{% endblock %}
+{% block breadcrumb %}Candidate Portal / Career Overview{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6">
+  <!-- Personalized Candidate Header -->
+  <div class="sm-page-header">
+    <div class="space-y-1 max-w-2xl">
+      <h1 class="font-display text-2xl font-bold tracking-tight">
+        Welcome back, {{ profile.full_name|default:user.full_name }}
+      </h1>
+      <p class="text-sm" style="color: var(--sm-text-muted);">
+        {% if profile.headline %}
+          {{ profile.headline }}
+        {% else %}
+          Discover published roles, evaluate deterministic criteria alignment, and manage your career profile.
+        {% endif %}
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+      <a href="{% url 'candidates:resume_manage' %}" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+        {% if resume_filename %}Update Resume{% else %}Upload Resume{% endif %}
+      </a>
+      <a href="{% url 'candidates:profile_edit' %}" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+        Edit Profile
+      </a>
+      <a href="{% url 'vacancies:list' %}" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-primary">
+        Explore Jobs
+      </a>
+    </div>
+  </div>
+
+  <!-- Optional HR-Uploaded Profile Verification Callout (Real Backend Workflow) -->
+  {% if unlinked_match %}
+    <div class="sm-card p-5 flex flex-wrap items-center justify-between gap-4">
+      <div class="space-y-1 max-w-2xl">
+        <div class="flex items-center gap-2">
+          {% include 'includes/status_badge.html' with status='UNDER_REVIEW' label='Action Available' %}
+          <span class="font-display text-sm font-semibold">Existing HR-Uploaded Profile Found</span>
+        </div>
+        <p class="text-xs leading-relaxed" style="color: var(--sm-text-muted);">
+          An organization previously uploaded a resume matching <span class="font-medium" style="color: var(--sm-text);">{{ user.email }}</span>.
+          Verify ownership with a 6-digit code to link your profile history.
+        </p>
+      </div>
+      <a href="{% url 'candidates:link_profile' %}" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-primary shrink-0">
+        Verify &amp; Link Profile
+      </a>
+    </div>
+  {% endif %}
+
+  <!-- 4-Column Career Readiness KPI Strip -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <a href="{% url 'candidates:profile_edit' %}" class="sm-kpi-card sm-animate-in">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold" style="color: var(--sm-text-muted);">Profile Readiness</span>
+        <span class="sm-kpi-icon" aria-hidden="true">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM4 20a8 8 0 0116 0" />
+          </svg>
+        </span>
+      </div>
+      <div>
+        <div class="font-display text-2xl font-bold tabular-nums leading-tight" data-sm-count="{{ completion_pct }}" data-sm-count-suffix="%">
+          {{ completion_pct }}%
+        </div>
+        <div class="sm-progress-track mt-2" style="height: 0.35rem;">
+          <div class="sm-progress-fill sm-progress-fill-brand" data-sm-progress="{{ completion_pct }}" style="width: {{ completion_pct }}%;"></div>
+        </div>
+        <div class="text-xs mt-1.5 tabular-nums" style="color: var(--sm-text-muted);">
+          {{ checklist_done_count }}/8 items completed
+        </div>
+      </div>
+    </a>
+
+    <a href="{% url 'candidates:skill_insights' %}" class="sm-kpi-card sm-animate-in sm-delay-1">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold" style="color: var(--sm-text-muted);">Listed Skills</span>
+        <span class="sm-kpi-icon sm-kpi-icon-accent" aria-hidden="true">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 15l3-4 4 2 4-6" />
+          </svg>
+        </span>
+      </div>
+      <div>
+        <div class="font-display text-2xl font-bold tabular-nums leading-tight" data-sm-count="{{ profile_skills|length }}">
+          {{ profile_skills|length }}
+        </div>
+        <div class="text-xs mt-1 truncate" style="color: var(--sm-text-muted);">
+          {% if profile_skills %}
+            {% for ps in profile_skills|slice:":3" %}{{ ps.skill.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+            {% if profile_skills|length > 3 %} +{{ profile_skills|length|add:"-3" }} more{% endif %}
+          {% else %}
+            Add skills or upload a PDF resume
+          {% endif %}
+        </div>
+      </div>
+    </a>
+
+    <a href="{% url 'applications:candidate_list' %}" class="sm-kpi-card sm-animate-in sm-delay-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold" style="color: var(--sm-text-muted);">Active Applications</span>
+        <span class="sm-kpi-icon" aria-hidden="true">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2" />
+          </svg>
+        </span>
+      </div>
+      <div>
+        <div class="font-display text-2xl font-bold tabular-nums leading-tight" data-sm-count="{{ app_stats.active }}">
+          {{ app_stats.active }}
+        </div>
+        <div class="text-xs mt-1 tabular-nums" style="color: var(--sm-text-muted);">
+          {{ app_stats.total }} submitted · {{ app_stats.shortlisted }} shortlisted
+        </div>
+      </div>
+    </a>
+
+    <a href="{% url 'candidates:resume_manage' %}" class="sm-kpi-card sm-animate-in sm-delay-3">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold" style="color: var(--sm-text-muted);">Resume PDF</span>
+        <span class="sm-kpi-icon {% if profile.needs_manual_review %}sm-kpi-icon-warning{% endif %}" aria-hidden="true">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h4M7 4h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2z" />
+          </svg>
+        </span>
+      </div>
+      <div>
+        <div class="font-display text-lg font-bold leading-tight truncate">
+          {% if resume_filename %}Stored{% else %}Not Uploaded{% endif %}
+        </div>
+        <div class="text-xs mt-1 truncate" style="color: {% if profile.needs_manual_review %}var(--sm-warning){% else %}var(--sm-text-muted){% endif %};">
+          {% if resume_filename %}
+            {% if profile.needs_manual_review %}Review missing extracted fields{% else %}{{ resume_filename }}{% endif %}
+          {% else %}
+            PDF up to 5 MB via PyMuPDF
+          {% endif %}
+        </div>
+      </div>
+    </a>
+  </div>
+
+  <!-- Asymmetric Workspace Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Recommended Published Vacancies -->
+    <section class="lg:col-span-8 sm-card overflow-hidden">
+      <div class="px-6 py-4 border-b flex flex-wrap items-center justify-between gap-3" style="border-color: var(--sm-border);">
+        <div>
+          <h2 class="font-display text-base font-semibold">Recommended Roles &amp; Criteria Alignment</h2>
+          <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">
+            Deterministic skill, experience, and education alignment across {{ published_total_count }} open role{{ published_total_count|pluralize }} — not hiring probabilities.
+          </p>
+        </div>
+        <a href="{% url 'vacancies:list' %}?sort=match" class="text-xs font-semibold hover:underline whitespace-nowrap" style="color: var(--sm-primary);">
+          Explore All Jobs
+        </a>
+      </div>
+
+      {% if not profile_skills and recommended %}
+        <div class="px-6 py-3.5 border-b text-xs flex flex-wrap items-center justify-between gap-2"
+             style="border-color: var(--sm-border); background-color: var(--sm-surface-hover);">
+          <span style="color: var(--sm-text-muted);">
+            Add your skills or upload a PDF resume to unlock personalized role alignment scores.
+          </span>
+          <a href="{% url 'candidates:profile_edit' %}" class="font-semibold hover:underline" style="color: var(--sm-primary);">
+            Complete Profile
+          </a>
+        </div>
+      {% endif %}
+
+      {% if recommended %}
+        <div class="divide-y" style="border-color: var(--sm-border);">
+          {% for item in recommended %}
+            <article class="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div class="space-y-2 min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2 text-xs" style="color: var(--sm-text-muted);">
+                  <span class="font-semibold" style="color: var(--sm-text);">{{ item.vacancy.company.name }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ item.vacancy.location }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ item.vacancy.get_employment_type_display }}</span>
+                  {% if item.vacancy.published_at %}
+                    <span aria-hidden="true">·</span>
+                    <span class="tabular-nums">Posted {{ item.vacancy.published_at|date:"M d, Y" }}</span>
+                  {% endif %}
+                </div>
+
+                <a href="{% url 'vacancies:detail' item.vacancy.pk %}" class="font-display text-base font-semibold hover:underline block truncate">
+                  {{ item.vacancy.title }}
+                </a>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                  {% for s in item.match.matched_skills|slice:":4" %}
+                    <span class="sm-chip sm-chip-matched">{{ s }}</span>
+                  {% endfor %}
+                  {% for s in item.match.missing_skills|slice:":3" %}
+                    <span class="sm-chip sm-chip-missing">Missing: {{ s }}</span>
+                  {% endfor %}
+                </div>
+
+                <div class="flex items-center gap-3 max-w-md pt-0.5">
+                  <div class="sm-progress-track flex-1" style="height: 0.35rem;">
+                    <div class="sm-progress-fill" data-sm-progress="{{ item.skill_pct }}" style="width: {{ item.skill_pct }}%;"></div>
+                  </div>
+                  <span class="text-xs font-mono tabular-nums shrink-0" style="color: var(--sm-text-muted);">
+                    {{ item.matched_req_count }}/{{ item.total_req }} required skills
+                  </span>
+                </div>
+              </div>
+
+              <div class="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 shrink-0">
+                <div class="text-left sm:text-right">
+                  <div class="font-mono text-xl font-bold tabular-nums">{{ item.match.overall_score }}%</div>
+                  <div class="text-[11px]" style="color: var(--sm-text-muted);">Criteria Alignment</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <a href="{% url 'vacancies:detail' item.vacancy.pk %}" class="px-3 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+                    Details
+                  </a>
+                  {% if item.already_applied %}
+                    {% include 'includes/status_badge.html' with status='SHORTLISTED' label='Applied' %}
+                  {% else %}
+                    <form method="post" action="{% url 'applications:apply' item.vacancy.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-primary">
+                        Apply Now
+                      </button>
+                    </form>
+                  {% endif %}
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% url 'candidates:profile_edit' as prof_url %}
+        {% include 'includes/empty_state.html' with title="No published vacancies yet" description="No organizations have published open roles yet. Complete your profile and upload your resume now so you are ready when openings appear." action_url=prof_url action_label="Complete Your Profile" %}
+      {% endif %}
+    </section>
+
+    <!-- Right Column: Profile Readiness, Recent Applications, Skill Gaps -->
+    <div class="lg:col-span-4 space-y-6">
+      <!-- Profile Readiness Checklist -->
+      <section class="sm-card p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-sm font-semibold">Profile Readiness</h2>
+            <p class="text-xs mt-0.5 tabular-nums" style="color: var(--sm-text-muted);">
+              {{ checklist_done_count }} of {{ profile_checklist|length }} fields verified on profile
+            </p>
+          </div>
+          <span class="font-mono text-sm font-bold tabular-nums">{{ completion_pct }}%</span>
+        </div>
+
+        <div class="space-y-1">
+          {% for item in profile_checklist %}
+            <a href="{% if item.target == 'resume' %}{% url 'candidates:resume_manage' %}{% else %}{% url 'candidates:profile_edit' %}{% endif %}"
+               class="sm-checklist-item text-xs">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="sm-check-mark {% if item.done %}is-done{% endif %}" aria-hidden="true">
+                  {% if item.done %}
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  {% else %}
+                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
+                    </svg>
+                  {% endif %}
+                </span>
+                <span class="{% if item.done %}font-medium{% else %}font-semibold{% endif %} truncate">{{ item.label }}</span>
+              </div>
+              <span class="text-[11px] shrink-0" style="color: {% if item.done %}var(--sm-success){% else %}var(--sm-primary){% endif %};">
+                {% if item.done %}Done{% else %}Add{% endif %}
+              </span>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Recent Application Activity -->
+      <section class="sm-card overflow-hidden">
+        <div class="px-5 py-3.5 border-b flex items-center justify-between gap-2" style="border-color: var(--sm-border);">
+          <div>
+            <h2 class="font-display text-sm font-semibold">Application Activity</h2>
+            <p class="text-xs" style="color: var(--sm-text-muted);">Live recruitment stage updates</p>
+          </div>
+          <a href="{% url 'applications:candidate_list' %}" class="text-xs font-semibold hover:underline" style="color: var(--sm-primary);">
+            View All
+          </a>
+        </div>
+
+        {% if recent_applications %}
+          <div class="divide-y" style="border-color: var(--sm-border);">
+            {% for app in recent_applications %}
+              <div class="px-5 py-3.5 flex items-start justify-between gap-3">
+                <div class="min-w-0 space-y-0.5">
+                  <a href="{% url 'vacancies:detail' app.vacancy_id %}" class="text-xs font-semibold hover:underline block truncate">
+                    {{ app.vacancy.title }}
+                  </a>
+                  <div class="text-[11px] truncate" style="color: var(--sm-text-muted);">
+                    {{ app.company.name }} · {{ app.applied_at|date:"M d, Y" }}
+                  </div>
+                </div>
+                <div class="text-right shrink-0 space-y-1">
+                  {% include 'includes/status_badge.html' with status=app.status label=app.get_status_display %}
+                  <div class="text-[11px] font-mono tabular-nums" style="color: var(--sm-text-muted);">
+                    {{ app.compatibility_score }}%
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          {% url 'vacancies:list' as browse_url %}
+          {% include 'includes/empty_state.html' with title="No applications submitted" description="Apply to a published vacancy to track status changes here." action_url=browse_url action_label="Browse Vacancies" %}
+        {% endif %}
+      </section>
+
+      <!-- Skill Gaps Across Published Roles -->
+      <section class="sm-card p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-sm font-semibold">Skill Gaps Across Open Roles</h2>
+            <p class="text-xs" style="color: var(--sm-text-muted);">Most requested missing required skills</p>
+          </div>
+          <a href="{% url 'candidates:skill_insights' %}" class="text-xs font-semibold hover:underline" style="color: var(--sm-primary);">
+            Insights
+          </a>
+        </div>
+
+        {% if top_skill_gaps %}
+          <div class="space-y-2">
+            {% for gap in top_skill_gaps %}
+              <div class="flex items-center justify-between gap-2 text-xs py-1">
+                <span class="sm-chip sm-chip-missing">{{ gap.name }}</span>
+                <span class="font-mono tabular-nums" style="color: var(--sm-text-muted);">
+                  {{ gap.demand_count }} role{{ gap.demand_count|pluralize }}
+                </span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-xs leading-relaxed" style="color: var(--sm-text-muted);">
+            {% if published_total_count %}
+              No required skill gaps detected across the analyzed published roles.
+            {% else %}
+              Skill gap insights will appear once vacancies are published.
+            {% endif %}
+          </p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

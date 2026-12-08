@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Edit Vacancy{% else %}Create Vacancy{% endif %} — SkillMatch{% endblock %}
+{% block breadcrumb %}Vacancies / {% if is_edit %}{{ vacancy.title }} / Edit{% else %}New Vacancy{% endif %}{% endblock %}
+
+{% block workspace_content %}
+<div class="max-w-4xl space-y-6"
+     x-data="{
+       reqSkillsRaw: '{{ form.required_skills_csv.value|default:''|escapejs }}',
+       prefSkillsRaw: '{{ form.preferred_skills_csv.value|default:''|escapejs }}',
+       parseSkills(raw) {
+         return raw.split(',').map(s => s.trim()).filter(Boolean);
+       }
+     }">
+  <div class="sm-page-header">
+    <div>
+      <h1 class="font-display text-2xl font-bold tracking-tight">
+        {% if is_edit %}Edit Vacancy — {{ vacancy.title }}{% else %}Create Job Vacancy{% endif %}
+      </h1>
+      <p class="text-sm mt-1" style="color: var(--sm-text-muted);">
+        Define role specifications and weighted matching criteria. At least one required skill is needed before publishing.
+      </p>
+    </div>
+    <a href="{% if is_edit %}{% url 'vacancies:detail' vacancy.pk %}{% else %}{% url 'vacancies:list' %}{% endif %}"
+       class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+      Back
+    </a>
+  </div>
+
+  <form method="post" class="space-y-6">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="sm-alert sm-alert-danger">
+        <span>{{ form.non_field_errors|striptags }}</span>
+      </div>
+    {% endif %}
+
+    <!-- Section 1: Role Overview & Logistics -->
+    <div class="sm-card p-6 space-y-5">
+      <div class="pb-3 border-b" style="border-color: var(--sm-border);">
+        <h2 class="font-display text-base font-semibold">Role Overview &amp; Logistics</h2>
+        <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">Core job title, department, work location, and contract type.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {% for field in form %}
+          {% if field.name == 'title' or field.name == 'department' or field.name == 'location' or field.name == 'employment_type' %}
+            <div class="{% if field.name == 'title' %}sm:col-span-2{% endif %}">
+              <label class="block text-xs font-semibold mb-1.5" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {% if field.name == 'employment_type' %}
+                <select name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="sm-input">
+                  {% for val, label in field.field.choices %}
+                    <option value="{{ val }}" {% if field.value|stringformat:"s" == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              {% else %}
+                <input class="sm-input"
+                       type="{{ field.field.widget.input_type|default:'text' }}"
+                       name="{{ field.html_name }}"
+                       id="{{ field.id_for_label }}"
+                       value="{{ field.value|default:'' }}" />
+              {% endif %}
+              {% if field.help_text %}
+                <p class="text-xs mt-1" style="color: var(--sm-text-muted);">{{ field.help_text }}</p>
+              {% endif %}
+              {% if field.errors %}
+                <p class="text-xs mt-1 font-medium" style="color: var(--sm-danger);">{{ field.errors|striptags }}</p>
+              {% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Section 2: Structured Matching Criteria -->
+    <div class="sm-card p-6 space-y-5">
+      <div class="pb-3 border-b" style="border-color: var(--sm-border);">
+        <h2 class="font-display text-base font-semibold">Structured Matching Criteria</h2>
+        <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">
+          Used by the deterministic scoring engine (Required Skills 50%, Experience 25%, Education 15%, Preferred Skills 10%). Editing criteria automatically recalculates existing application scores.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {% for field in form %}
+          {% if field.name == 'min_experience_years' or field.name == 'required_education_level' or field.name == 'required_education_field' %}
+            <div>
+              <label class="block text-xs font-semibold mb-1.5" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {% if field.name == 'required_education_level' %}
+                <select name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="sm-input">
+                  {% for val, label in field.field.choices %}
+                    <option value="{{ val }}" {% if field.value|stringformat:"s" == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              {% else %}
+                <input class="sm-input tabular-nums"
+                       type="{{ field.field.widget.input_type|default:'text' }}"
+                       name="{{ field.html_name }}"
+                       id="{{ field.id_for_label }}"
+                       value="{{ field.value|default:'' }}" />
+              {% endif %}
+              {% if field.errors %}
+                <p class="text-xs mt-1 font-medium" style="color: var(--sm-danger);">{{ field.errors|striptags }}</p>
+              {% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        {% for field in form %}
+          {% if field.name == 'required_skills_csv' or field.name == 'preferred_skills_csv' %}
+            <div>
+              <label class="block text-xs font-semibold mb-1.5" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              <input class="sm-input"
+                     type="text"
+                     name="{{ field.html_name }}"
+                     id="{{ field.id_for_label }}"
+                     {% if field.name == 'required_skills_csv' %}x-model="reqSkillsRaw"{% else %}x-model="prefSkillsRaw"{% endif %}
+                     value="{{ field.value|default:'' }}"
+                     placeholder="{% if field.name == 'required_skills_csv' %}Python, Django, MySQL, REST API{% else %}Docker, Redis, Pytest{% endif %}" />
+              {% if field.help_text %}
+                <p class="text-xs mt-1" style="color: var(--sm-text-muted);">{{ field.help_text }}</p>
+              {% endif %}
+              {% if field.errors %}
+                <p class="text-xs mt-1 font-medium" style="color: var(--sm-danger);">{{ field.errors|striptags }}</p>
+              {% endif %}
+
+              <div class="flex flex-wrap gap-1.5 mt-2.5"
+                   x-show="parseSkills({% if field.name == 'required_skills_csv' %}reqSkillsRaw{% else %}prefSkillsRaw{% endif %}).length > 0">
+                <template x-for="tag in parseSkills({% if field.name == 'required_skills_csv' %}reqSkillsRaw{% else %}prefSkillsRaw{% endif %})" :key="tag">
+                  <span class="sm-chip {% if field.name == 'required_skills_csv' %}sm-chip-matched{% endif %}" x-text="tag"></span>
+                </template>
+              </div>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Section 3: Job Description -->
+    <div class="sm-card p-6 space-y-4">
+      {% for field in form %}
+        {% if field.name == 'description' %}
+          <div>
+            <label class="block font-display text-base font-semibold mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <p class="text-xs mb-3" style="color: var(--sm-text-muted);">
+              Summarize responsibilities, engineering scope, and day-to-day expectations for applicants.
+            </p>
+            <textarea name="{{ field.html_name }}" id="{{ field.id_for_label }}" rows="6" class="sm-input" required>{{ field.value|default:'' }}</textarea>
+            {% if field.errors %}
+              <p class="text-xs mt-1 font-medium" style="color: var(--sm-danger);">{{ field.errors|striptags }}</p>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+
+      <div class="pt-3 border-t flex flex-wrap items-center justify-between gap-3" style="border-color: var(--sm-border);">
+        <span class="text-xs" style="color: var(--sm-text-muted);">
+          {% if is_edit %}Changes save immediately to your company workspace.{% else %}New vacancies save as Draft until you publish them.{% endif %}
+        </span>
+        <div class="flex items-center gap-2.5">
+          <a href="{% if is_edit %}{% url 'vacancies:detail' vacancy.pk %}{% else %}{% url 'vacancies:list' %}{% endif %}"
+             class="px-4 py-2.5 text-xs font-semibold rounded-lg sm-btn-secondary">
+            Cancel
+          </a>
+          <button type="submit" class="px-5 py-2.5 text-xs font-semibold rounded-lg sm-btn-primary">
+            Save Vacancy
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In — SkillMatch{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto px-6 py-16">
+  <div class="sm-card p-8">
+    <h1 class="font-display text-2xl font-bold mb-2">Sign in to SkillMatch</h1>
+    <p class="text-sm mb-6" style="color: var(--sm-text-muted);">Access your recruitment workspace or candidate portal.</p>
+
+    {% if form.non_field_errors %}
+      <div class="p-3 rounded-lg border text-xs mb-4" style="border-color: var(--sm-danger); color: var(--sm-danger);">
+        {{ form.non_field_errors|striptags }}
+      </div>
+    {% endif %}
+
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      <div>
+        <label class="block text-xs font-semibold mb-1.5" for="id_email">Email Address</label>
+        <input class="sm-input" type="email" name="email" id="id_email" required value="{{ form.email.value|default:'' }}" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1.5" for="id_password">Password</label>
+        <input class="sm-input" type="password" name="password" id="id_password" required />
+      </div>
+      <button type="submit" class="w-full py-2.5 px-4 text-sm font-semibold rounded-lg sm-btn-primary cursor-pointer">
+        Sign In
+      </button>
+    </form>
+
+    <div class="mt-6 pt-5 border-t text-xs space-y-2" style="border-color: var(--sm-border); color: var(--sm-text-muted);">
+      <div>Need a company account? <a href="{% url 'accounts:register_recruiter' %}" class="font-semibold underline" style="color: var(--sm-primary);">Register Organization</a></div>
+      <div>Looking for opportunities? <a href="{% url 'accounts:register_candidate' %}" class="font-semibold underline" style="color: var(--sm-primary);">Register Candidate</a></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

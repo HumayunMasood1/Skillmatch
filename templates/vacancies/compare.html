@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Compare Candidates — {{ vacancy.title }} | SkillMatch{% endblock %}
+{% block breadcrumb %}Vacancies / {{ vacancy.title }} / Candidate Comparison{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6">
+  <div class="sm-page-header">
+    <div>
+      <h1 class="font-display text-2xl font-bold tracking-tight">Candidate Comparison — {{ vacancy.title }}</h1>
+      <p class="text-xs mt-1" style="color: var(--sm-text-muted);">
+        Side-by-side criteria comparison excluding protected demographic attributes (name, age, gender, photo, address).
+      </p>
+    </div>
+    <a href="{% url 'vacancies:rankings' vacancy.pk %}" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+      Back to Rankings
+    </a>
+  </div>
+
+  <div class="sm-card overflow-hidden">
+    <div class="sm-table-wrap">
+      <table class="sm-table">
+        <thead>
+          <tr>
+            <th class="w-48">Criterion</th>
+            {% for app in applications %}
+              <th>
+                <div class="flex items-center gap-2.5">
+                  <span class="sm-avatar-initials" aria-hidden="true">
+                    {{ app.candidate_profile.full_name|default:"U"|slice:":1"|upper }}
+                  </span>
+                  <div>
+                    {% if app.talent_pool_entry %}
+                      <a href="{% url 'candidates:recruiter_detail' app.talent_pool_entry.pk %}" class="font-display text-sm font-semibold hover:underline" style="color: var(--sm-text);">
+                        {{ app.candidate_profile.full_name|default:"Unnamed Candidate" }}
+                      </a>
+                    {% else %}
+                      <span class="font-display text-sm font-semibold" style="color: var(--sm-text);">
+                        {{ app.candidate_profile.full_name|default:"Unnamed Candidate" }}
+                      </span>
+                    {% endif %}
+                    <div class="mt-0.5">
+                      {% include 'includes/status_badge.html' with status=app.status label=app.get_status_display %}
+                    </div>
+                  </div>
+                </div>
+              </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-xs font-semibold">Criteria Alignment Score</td>
+            {% for app in applications %}
+              <td>
+                <div class="flex flex-col gap-1.5">
+                  <span class="font-mono text-lg font-bold tabular-nums">{{ app.compatibility_score }}%</span>
+                  <div class="sm-progress-track max-w-[140px]" style="height: 0.35rem;">
+                    <div class="sm-progress-fill sm-progress-fill-brand" data-sm-progress="{{ app.compatibility_score }}" style="width: {{ app.compatibility_score }}%;"></div>
+                  </div>
+                </div>
+              </td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <td class="text-xs font-semibold">Required Skills Score</td>
+            {% for app in applications %}
+              <td class="font-mono text-xs font-semibold tabular-nums">
+                {{ app.score_breakdown_json.criterion_scores.required_skills|default:"0" }}%
+              </td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <td class="text-xs font-semibold">Matched Skills</td>
+            {% for app in applications %}
+              <td>
+                <div class="flex flex-wrap gap-1">
+                  {% for s in app.matched_skills_json %}
+                    <span class="sm-chip sm-chip-matched">{{ s }}</span>
+                  {% empty %}
+                    <span class="text-xs" style="color: var(--sm-text-muted);">None</span>
+                  {% endfor %}
+                </div>
+              </td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <td class="text-xs font-semibold">Missing Skills</td>
+            {% for app in applications %}
+              <td>
+                <div class="flex flex-wrap gap-1">
+                  {% for s in app.missing_skills_json %}
+                    <span class="sm-chip sm-chip-missing">{{ s }}</span>
+                  {% empty %}
+                    <span class="text-xs" style="color: var(--sm-success);">All matched</span>
+                  {% endfor %}
+                </div>
+              </td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <td class="text-xs font-semibold">Experience Fit</td>
+            {% for app in applications %}
+              <td class="text-xs tabular-nums" style="color: var(--sm-text-muted);">
+                {{ app.score_breakdown_json.experience_comparison.status|default:"Not available" }}
+              </td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <td class="text-xs font-semibold">Education Fit</td>
+            {% for app in applications %}
+              <td class="text-xs" style="color: var(--sm-text-muted);">
+                {{ app.score_breakdown_json.education_match.status|default:"Not available" }}
+              </td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <td class="text-xs font-semibold">Human Review</td>
+            {% for app in applications %}
+              <td>
+                {% if app.needs_manual_review %}
+                  {% include 'includes/status_badge.html' with status="MANUAL_REVIEW" label="Review Required" %}
+                {% else %}
+                  {% include 'includes/status_badge.html' with status="VERIFIED" label="Verified / Clear" %}
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

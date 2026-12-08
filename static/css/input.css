@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@custom-variant dark (&:where([data-theme="midnight_dark"], [data-theme="midnight_dark"] *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@import "./themes.css";

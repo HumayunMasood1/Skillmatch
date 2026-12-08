@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Register Organization — SkillMatch{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto px-6 py-14">
+  <div class="sm-card p-8">
+    <h1 class="font-display text-2xl font-bold mb-2">Create Company Workspace</h1>
+    <p class="text-sm mb-6" style="color: var(--sm-text-muted);">Register as HR Administrator with an isolated multi-tenant workspace.</p>
+
+    {% if form.non_field_errors or form.errors %}
+      <div class="p-3 rounded-lg border text-xs mb-4" style="border-color: var(--sm-danger); color: var(--sm-danger);">
+        {% if form.non_field_errors %}
+          {{ form.non_field_errors|striptags }}
+        {% else %}
+          Please fix the highlighted fields below and re-enter your password.
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      {% for field in form %}
+        <div>
+          <label class="block text-xs font-semibold mb-1.5" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          <input class="sm-input"
+                 type="{{ field.field.widget.input_type|default:'text' }}"
+                 name="{{ field.html_name }}"
+                 id="{{ field.id_for_label }}"
+                 {% if field.field.required %}required{% endif %}
+                 {% if field.field.widget.input_type != 'password' %}value="{{ field.value|default:'' }}"{% endif %} />
+          {% if field.help_text %}
+            <p class="text-xs mt-1" style="color: var(--sm-text-muted);">{{ field.help_text }}</p>
+          {% endif %}
+          {% if field.errors %}
+            <p class="text-xs mt-1" style="color: var(--sm-danger);">{{ field.errors|striptags }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="w-full py-2.5 px-4 text-sm font-semibold rounded-lg sm-btn-primary cursor-pointer">
+        Create Workspace
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

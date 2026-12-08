@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Link Existing Profile — SkillMatch{% endblock %}
+{% block breadcrumb %}Candidate Portal / Verify &amp; Link Profile{% endblock %}
+
+{% block workspace_content %}
+<div class="max-w-2xl space-y-6">
+  <div class="sm-page-header">
+    <div class="space-y-1">
+      <h1 class="font-display text-2xl font-bold tracking-tight">Link HR-Uploaded Candidate Profile</h1>
+      <p class="text-sm" style="color: var(--sm-text-muted);">
+        Verify ownership with a 6-digit code to attach an existing recruiter-uploaded profile to your account.
+      </p>
+    </div>
+    <a href="{% url 'core:dashboard' %}" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary shrink-0">
+      Back to Dashboard
+    </a>
+  </div>
+
+  {% if unlinked %}
+    <div class="sm-card p-6 space-y-5">
+      <div class="space-y-1.5">
+        <div class="flex items-center gap-2">
+          {% include 'includes/status_badge.html' with status='UNDER_REVIEW' label='Email Match Found' %}
+          <span class="font-display text-sm font-semibold">{{ unlinked.full_name|default:user.email }}</span>
+        </div>
+        <p class="text-sm leading-relaxed" style="color: var(--sm-text-muted);">
+          An organization uploaded a resume matching your verified account email (<strong style="color: var(--sm-text);">{{ user.email }}</strong>).
+          Request a 6-digit verification code below and submit it to claim and link this profile.
+        </p>
+      </div>
+
+      {% if demo_code %}
+        <div class="sm-callout sm-callout-success text-sm flex flex-wrap items-center justify-between gap-2">
+          <span>Local Demo Verification Code:</span>
+          <span class="font-mono font-bold text-base tracking-wider">{{ demo_code }}</span>
+        </div>
+      {% endif %}
+
+      <div class="space-y-2">
+        <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Step 1 · Generate verification code</div>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="request_code" />
+          <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-secondary cursor-pointer">
+            Generate Verification Code
+          </button>
+        </form>
+      </div>
+
+      <form method="post" class="pt-5 border-t space-y-3" style="border-color: var(--sm-border);">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="verify_code" />
+        <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Step 2 · Verify &amp; link profile</div>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5" for="verification_code">6-Digit Verification Code</label>
+          <input class="sm-input font-mono max-w-xs" type="text" name="verification_code" id="verification_code" maxlength="12" placeholder="000000" required />
+        </div>
+        <button type="submit" class="px-5 py-2.5 text-sm font-semibold rounded-lg sm-btn-primary cursor-pointer">
+          Verify &amp; Link Profile
+        </button>
+      </form>
+    </div>
+  {% else %}
+    <div class="sm-card">
+      {% url 'candidates:profile_edit' as prof_url %}
+      {% include 'includes/empty_state.html' with title="No unlinked profile found" description="No unlinked HR-uploaded profile matches your verified email address. You can continue managing your own candidate profile directly." action_url=prof_url action_label="Go to My Profile" %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

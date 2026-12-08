@@ -1,0 +1,11 @@
+{% if status == 'PUBLISHED' or status == 'COMPLETED' or status == 'SHORTLISTED' or status == 'HIRED' or status == 'VERIFIED' %}
+  <span class="sm-badge sm-badge-success">{{ label }}</span>
+{% elif status == 'PROCESSING' or status == 'UNDER_REVIEW' or status == 'NEW' or status == 'PARTIAL' %}
+  <span class="sm-badge sm-badge-primary">{{ label }}</span>
+{% elif status == 'DRAFT' or status == 'PENDING' or status == 'MANUAL_REVIEW_REQUIRED' or status == 'MANUAL_REVIEW' %}
+  <span class="sm-badge sm-badge-warning">{{ label }}</span>
+{% elif status == 'FAILED' or status == 'REJECTED' %}
+  <span class="sm-badge sm-badge-danger">{{ label }}</span>
+{% else %}
+  <span class="sm-badge sm-badge-neutral">{{ label }}</span>
+{% endif %}

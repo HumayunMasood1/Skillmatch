@@ -1,0 +1,6 @@
+<div class="inline-flex items-center gap-2.5 justify-end">
+  <div class="sm-score-bar-track {% if compact %}w-14{% endif %}" aria-hidden="true">
+    <div class="sm-score-bar-fill" data-sm-progress="{{ score|default:0 }}" style="width: {{ score|default:0 }}%;"></div>
+  </div>
+  <span class="font-mono font-bold tabular-nums text-xs sm:text-sm">{{ score|default:0 }}%</span>
+</div>

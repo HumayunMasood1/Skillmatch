@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+
+{% block title %}Talent Pool — SkillMatch{% endblock %}
+{% block breadcrumb %}Recruiter Workspace / Company Talent Pool{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6"
+     x-data="{
+       assignModalOpen: false,
+       assignCandidateName: '',
+       assignActionUrl: '',
+       openAssignModal(name, url) {
+         this.assignCandidateName = name;
+         this.assignActionUrl = url;
+         this.assignModalOpen = true;
+       }
+     }"
+     @keydown.escape.window="assignModalOpen = false">
+  <!-- Page Header -->
+  <div class="sm-page-header">
+    <div>
+      <h1 class="font-display text-2xl font-bold tracking-tight">Company Talent Pool</h1>
+      <p class="text-sm mt-1" style="color: var(--sm-text-muted);">
+        Isolated company candidate directory across bulk PDF uploads, direct applications, and manual entries.
+      </p>
+    </div>
+    <a href="{% url 'resumes:bulk_upload' %}" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-primary whitespace-nowrap">
+      Bulk Upload PDFs
+    </a>
+  </div>
+
+  <!-- Summary Metrics -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Total Company Profiles</div>
+      <div class="font-display text-xl font-bold tabular-nums">{{ total_pool_count }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Manual Review Flagged</div>
+      <div class="font-display text-xl font-bold tabular-nums" style="color: var(--sm-warning);">{{ manual_review_count }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Assignable Open Roles</div>
+      <div class="font-display text-xl font-bold tabular-nums" style="color: var(--sm-primary);">{{ assignable_vacancies|length }}</div>
+    </div>
+  </div>
+
+  <!-- Filter & Search Bar -->
+  <form method="get" class="sm-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div class="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+      <div class="sm-search-wrap w-full sm:w-64">
+        <svg class="sm-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <input type="text" name="q" value="{{ query }}" placeholder="Search name, email, or skill..." class="sm-input sm-search-input text-xs" />
+      </div>
+
+      <select name="source" class="sm-input w-44 text-xs" aria-label="Filter by source">
+        <option value="ALL">All Sources</option>
+        {% for val, label in source_choices %}
+          <option value="{{ val }}" {% if source_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <label class="inline-flex items-center gap-2 cursor-pointer font-medium">
+        <input type="checkbox" name="review" value="1" {% if review_only == '1' %}checked{% endif %} />
+        <span>Manual Review Flagged Only</span>
+      </label>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="submit" class="px-3.5 py-2 font-semibold rounded-lg sm-btn-secondary">Filter</button>
+      {% if query or review_only == '1' or source_filter != 'ALL' %}
+        <a href="{% url 'candidates:talent_pool' %}" class="px-2.5 py-2 font-medium sm-btn-ghost">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <!-- Directory Table -->
+  <div class="sm-card overflow-hidden">
+    {% if entries %}
+      <div class="sm-table-wrap">
+        <table class="sm-table">
+          <thead>
+            <tr>
+              <th>Candidate</th>
+              <th>Skills</th>
+              <th class="text-right">Experience</th>
+              <th>Education</th>
+              <th>Source</th>
+              <th>Review Status</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in entries %}
+            <tr>
+              <td>
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="sm-avatar-initials" aria-hidden="true">
+                    {{ entry.candidate_profile.full_name|default:"U"|slice:":1"|upper }}
+                  </span>
+                  <div class="min-w-0">
+                    <a href="{% url 'candidates:recruiter_detail' entry.pk %}" class="font-semibold hover:underline block truncate">
+                      {{ entry.candidate_profile.full_name|default:"Unnamed Candidate" }}
+                    </a>
+                    <div class="text-xs truncate" style="color: var(--sm-text-muted);">
+                      {{ entry.candidate_profile.email|default:"Email missing" }}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex flex-wrap items-center gap-1 max-w-xs">
+                  {% if entry.pool_skills.all %}
+                    {% for ps in entry.pool_skills.all|slice:":5" %}
+                      <span class="sm-chip">{{ ps.skill.name }}</span>
+                    {% endfor %}
+                    {% if entry.pool_skills.all|length > 5 %}
+                      <span class="text-xs font-mono tabular-nums" style="color: var(--sm-text-muted);">
+                        +{{ entry.pool_skills.all|length|add:"-5" }}
+                      </span>
+                    {% endif %}
+                  {% else %}
+                    {% for sname in entry.candidate_profile.skill_names|slice:":5" %}
+                      <span class="sm-chip">{{ sname }}</span>
+                    {% empty %}
+                      <span class="text-xs" style="color: var(--sm-text-muted);">None extracted</span>
+                    {% endfor %}
+                  {% endif %}
+                </div>
+              </td>
+              <td class="text-right font-mono text-xs font-semibold tabular-nums whitespace-nowrap">
+                {% if entry.effective_years_experience is not None %}
+                  {{ entry.effective_years_experience }} yrs
+                {% else %}
+                  <span style="color: var(--sm-text-muted);">—</span>
+                {% endif %}
+              </td>
+              <td class="text-xs" style="color: var(--sm-text-muted);">
+                {{ entry.effective_education_display|default:"Not specified" }}
+              </td>
+              <td class="text-xs" style="color: var(--sm-text-muted);">
+                {{ entry.get_source_display }}
+              </td>
+              <td>
+                {% if entry.effective_needs_manual_review %}
+                  {% include 'includes/status_badge.html' with status="MANUAL_REVIEW" label="Manual Review" %}
+                {% else %}
+                  {% include 'includes/status_badge.html' with status="VERIFIED" label="Verified" %}
+                {% endif %}
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  {% if assignable_vacancies %}
+                    <button type="button"
+                            @click="openAssignModal('{{ entry.candidate_profile.full_name|default:'Unnamed Candidate'|escapejs }}', '{% url 'candidates:assign_vacancy' entry.pk %}')"
+                            class="px-2.5 py-1.5 text-xs font-semibold rounded-md sm-btn-secondary">
+                      Assign
+                    </button>
+                  {% endif %}
+                  <a href="{% url 'candidates:recruiter_detail' entry.pk %}" class="px-2.5 py-1.5 text-xs font-semibold rounded-md sm-btn-ghost">
+                    Inspect
+                  </a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include 'includes/pagination.html' with page_obj=page_obj q=query review=review_only source=source_filter %}
+    {% else %}
+      {% url 'resumes:bulk_upload' as upload_url %}
+      {% include 'includes/empty_state.html' with title="No candidates in talent pool" description="Upload PDF resumes or wait for direct applications to populate your company talent pool." action_url=upload_url action_label="Bulk Upload Resumes" %}
+    {% endif %}
+  </div>
+
+  <!-- Quick Assign to Vacancy Modal -->
+  {% if assignable_vacancies %}
+    <div x-show="assignModalOpen"
+         x-cloak
+         class="sm-modal-backdrop"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Assign candidate to vacancy"
+         @click.self="assignModalOpen = false">
+      <div class="sm-modal-panel space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="font-display text-lg font-bold">Assign to Open Vacancy</h2>
+            <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">
+              Assign <strong x-text="assignCandidateName" style="color: var(--sm-text);"></strong> to an active or draft role in {{ request.active_company.name }}.
+            </p>
+          </div>
+          <button type="button" @click="assignModalOpen = false" class="p-1.5 rounded-lg sm-btn-ghost" aria-label="Close modal">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form method="post" :action="assignActionUrl" class="space-y-4">
+          {% csrf_token %}
+          <div>
+            <label class="block text-xs font-semibold mb-1.5" for="modal_vacancy_id">Select Company Vacancy</label>
+            <select name="vacancy_id" id="modal_vacancy_id" class="sm-input text-xs" required>
+              <option value="">Choose a vacancy...</option>
+              {% for vac in assignable_vacancies %}
+                <option value="{{ vac.pk }}">{{ vac.title }} ({{ vac.get_status_display }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button type="button" @click="assignModalOpen = false" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-primary">
+              Assign Candidate
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

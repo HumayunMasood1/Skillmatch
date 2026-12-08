@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload History — SkillMatch{% endblock %}
+{% block breadcrumb %}Resumes / Upload History{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6">
+  <div class="sm-page-header">
+    <div>
+      <h1 class="font-display text-2xl font-bold tracking-tight">Upload History</h1>
+      <p class="text-sm mt-1" style="color: var(--sm-text-muted);">
+        Track asynchronous Celery resume batches, processing progress, and per-file diagnostics.
+      </p>
+    </div>
+    <a href="{% url 'resumes:bulk_upload' %}" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-primary whitespace-nowrap">
+      New Bulk Upload
+    </a>
+  </div>
+
+  <!-- Status Filter Tabs -->
+  <div class="sm-card p-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="sm-segmented" role="navigation" aria-label="Filter batches by status">
+      <a href="?status=ALL" class="sm-segment-btn {% if status_filter == 'ALL' or not status_filter %}is-active{% endif %}">
+        <span>All</span>
+        <span class="font-mono tabular-nums opacity-75">{{ status_counts.ALL|default:0 }}</span>
+      </a>
+      <a href="?status=COMPLETED" class="sm-segment-btn {% if status_filter == 'COMPLETED' %}is-active{% endif %}">
+        <span>Completed</span>
+        <span class="font-mono tabular-nums opacity-75">{{ status_counts.COMPLETED|default:0 }}</span>
+      </a>
+      <a href="?status=PROCESSING" class="sm-segment-btn {% if status_filter == 'PROCESSING' %}is-active{% endif %}">
+        <span>Processing</span>
+        <span class="font-mono tabular-nums opacity-75">{{ status_counts.PROCESSING|default:0 }}</span>
+      </a>
+      <a href="?status=PENDING" class="sm-segment-btn {% if status_filter == 'PENDING' %}is-active{% endif %}">
+        <span>Pending</span>
+        <span class="font-mono tabular-nums opacity-75">{{ status_counts.PENDING|default:0 }}</span>
+      </a>
+      <a href="?status=PARTIAL" class="sm-segment-btn {% if status_filter == 'PARTIAL' %}is-active{% endif %}">
+        <span>Partial</span>
+        <span class="font-mono tabular-nums opacity-75">{{ status_counts.PARTIAL|default:0 }}</span>
+      </a>
+      <a href="?status=FAILED" class="sm-segment-btn {% if status_filter == 'FAILED' %}is-active{% endif %}">
+        <span>Failed</span>
+        <span class="font-mono tabular-nums opacity-75">{{ status_counts.FAILED|default:0 }}</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="sm-card overflow-hidden">
+    {% if batches %}
+      <div class="sm-table-wrap">
+        <table class="sm-table">
+          <thead>
+            <tr>
+              <th>Batch</th>
+              <th>Target Vacancy</th>
+              <th>Uploaded</th>
+              <th>Progress</th>
+              <th class="text-right">Total</th>
+              <th class="text-right">OK</th>
+              <th class="text-right">Failed</th>
+              <th>Status</th>
+              <th class="text-right">Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for batch in batches %}
+            <tr>
+              <td class="font-mono text-xs font-semibold whitespace-nowrap">
+                <a href="{% url 'resumes:batch_detail' batch.id %}" class="hover:underline" style="color: var(--sm-primary);">
+                  #{{ batch.id|stringformat:"s"|slice:":8" }}
+                </a>
+              </td>
+              <td class="text-xs">
+                <div>{{ batch.vacancy.title|default:"General Talent Pool" }}</div>
+                {% if batch.dispatch_error %}
+                  <div class="text-[11px] font-medium mt-0.5" style="color: var(--sm-danger);">Queue dispatch error</div>
+                {% endif %}
+              </td>
+              <td class="text-xs tabular-nums whitespace-nowrap" style="color: var(--sm-text-muted);">
+                {{ batch.created_at|date:"M d, Y H:i" }}
+              </td>
+              <td class="min-w-[140px]">
+                <div class="flex items-center gap-2">
+                  <div class="sm-progress-track" style="height: 0.35rem;">
+                    <div class="sm-progress-fill sm-progress-fill-brand" data-sm-progress="{{ batch.progress_percent }}" style="width: {{ batch.progress_percent }}%;"></div>
+                  </div>
+                  <span class="font-mono text-xs tabular-nums shrink-0" style="color: var(--sm-text-muted);">{{ batch.progress_percent }}%</span>
+                </div>
+              </td>
+              <td class="text-right font-mono font-semibold tabular-nums">{{ batch.total_files }}</td>
+              <td class="text-right font-mono font-semibold tabular-nums" style="color: var(--sm-success);">{{ batch.successful_files }}</td>
+              <td class="text-right font-mono font-semibold tabular-nums" style="color: var(--sm-danger);">{{ batch.failed_files }}</td>
+              <td>
+                {% include 'includes/status_badge.html' with status=batch.status label=batch.get_status_display %}
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <a href="{% url 'resumes:batch_detail' batch.id %}" class="px-2.5 py-1.5 text-xs font-semibold rounded-md sm-btn-secondary">
+                  Inspect
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include 'includes/pagination.html' with page_obj=page_obj status=status_filter %}
+    {% else %}
+      {% url 'resumes:bulk_upload' as upload_url %}
+      {% include 'includes/empty_state.html' with title="No upload batches recorded" description="Upload PDF resumes to inspect batch processing progress and candidate extraction logs." action_url=upload_url action_label="New Bulk Upload" %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

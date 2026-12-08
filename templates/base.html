@@ -1,0 +1,383 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="{{ active_theme|default:'signature' }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <title>{% block title %}SkillMatch — Recruitment Management Platform{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="{% static 'js/theme.js' %}?v=1"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <link rel="stylesheet" href="{% static 'css/themes.css' %}?v=3" />
+  <link rel="stylesheet" href="{% static 'css/design-system.css' %}?v=3" />
+  <link rel="stylesheet" href="{% static 'css/animations.css' %}?v=1" />
+  <script>
+    (function () {
+      var serverTheme = '{{ active_theme|default:"signature"|escapejs }}';
+      try {
+        var saved = localStorage.getItem('skillmatch_theme');
+        if (serverTheme) {
+          document.documentElement.setAttribute('data-theme', serverTheme);
+          localStorage.setItem('skillmatch_theme', serverTheme);
+        } else if (saved) {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {
+        if (serverTheme) {
+          document.documentElement.setAttribute('data-theme', serverTheme);
+        }
+      }
+    })();
+  </script>
+</head>
+<body class="min-h-screen flex flex-col antialiased"
+      x-data="{ ...themeManager('{{ active_theme|default:'signature'|escapejs }}', '{% url 'accounts:set_theme' %}'), mobileMenuOpen: false }"
+      @keydown.escape.window="mobileMenuOpen = false">
+
+{% if user.is_authenticated %}
+  <!-- Authenticated Workspace Shell -->
+  <div class="flex min-h-screen">
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col shrink-0 sm-sidebar sticky top-0 h-screen">
+      <div class="sm-sidebar-header flex items-center px-5 shrink-0">
+        <a href="{% url 'core:dashboard' %}" class="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0">
+          <span class="sm-brand-mark" aria-hidden="true">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6.5c-1.8-1.5-5.6-1.8-7.4.2-1.8 2 .2 4 3 4.8 2.8.8 5 2.4 3.4 4.9-1.6 2.4-6 2.2-8.2.3" />
+            </svg>
+          </span>
+          <span class="font-display text-lg font-bold tracking-tight" style="color: var(--sm-sidebar-brand);">
+            SkillMatch
+          </span>
+        </a>
+      </div>
+
+      <div class="px-3.5 pt-4 pb-2 shrink-0">
+        <div class="sm-sidebar-account px-3.5 py-3 text-xs">
+          <div class="font-semibold text-sm truncate" style="color: var(--sm-sidebar-text);">{{ user.full_name }}</div>
+          {% if active_company %}
+            <div class="truncate mt-0.5" style="color: var(--sm-sidebar-text-muted);">
+              {{ active_company.name }} · {{ active_membership.get_role_display }}
+            </div>
+          {% else %}
+            <div class="truncate mt-0.5" style="color: var(--sm-sidebar-text-muted);">Candidate Account</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-3.5 py-3" aria-label="Workspace navigation">
+        {% include 'includes/sidebar_nav.html' %}
+      </nav>
+
+      <div class="p-3.5 sm-sidebar-footer shrink-0">
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="sm-sidebar-signout">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H9m4 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1" />
+            </svg>
+            <span>Sign Out</span>
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Sticky Top Navigation Bar -->
+      <header class="sm-topbar sticky top-0 z-30 flex items-center justify-between gap-4 px-4 sm:px-6 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button"
+                  @click="mobileMenuOpen = !mobileMenuOpen"
+                  :aria-expanded="mobileMenuOpen.toString()"
+                  aria-label="Toggle navigation menu"
+                  class="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg sm-btn-secondary shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <a href="{% url 'core:dashboard' %}" class="lg:hidden inline-flex items-center gap-2 font-display font-bold text-base whitespace-nowrap shrink-0" style="color: var(--sm-primary);">
+            <span class="sm-brand-mark" style="width: 26px; height: 26px; border-radius: 7px;" aria-hidden="true">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6.5c-1.8-1.5-5.6-1.8-7.4.2-1.8 2 .2 4 3 4.8 2.8.8 5 2.4 3.4 4.9-1.6 2.4-6 2.2-8.2.3" />
+              </svg>
+            </span>
+            <span>SkillMatch</span>
+          </a>
+          <div class="hidden sm:block text-sm font-medium truncate" style="color: var(--sm-text-muted);">
+            {% block breadcrumb %}Workspace{% endblock %}
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {% block header_actions %}{% endblock %}
+
+          <!-- Theme Switcher Dropdown -->
+          <div class="relative" x-data="{ themeOpen: false }" @click.outside="themeOpen = false">
+            <button type="button"
+                    @click="themeOpen = !themeOpen"
+                    :aria-expanded="themeOpen.toString()"
+                    aria-label="Switch theme"
+                    title="Select Interface Theme"
+                    class="h-10 px-2.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg sm-btn-secondary">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 000 18c1.1 0 1.8-.9 1.5-1.9-.2-.8.3-1.6 1.1-1.6h1.9a4.5 4.5 0 004.5-4.5C21 7.4 17 3 12 3z" />
+              </svg>
+              <span class="hidden md:inline whitespace-nowrap">Theme</span>
+            </button>
+
+            <div x-show="themeOpen"
+                 x-cloak
+                 x-transition:enter="transition ease-out duration-150"
+                 x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                 x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-100"
+                 x-transition:leave-start="opacity-100 scale-100"
+                 x-transition:leave-end="opacity-0 scale-95"
+                 class="sm-dropdown-menu absolute right-0 mt-2 z-40">
+              <div class="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider" style="color: var(--sm-text-muted);">
+                Interface Theme
+              </div>
+              {% for key, label in theme_choices %}
+                <button type="button"
+                        @click="setTheme('{{ key }}'); themeOpen = false"
+                        :class="{ 'is-active': currentTheme === '{{ key }}' }"
+                        class="sm-dropdown-item">
+                  <span>{{ label }}</span>
+                  <span x-show="currentTheme === '{{ key }}'" class="text-xs font-mono">Active</span>
+                </button>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Quick Signature / Midnight Dark Toggle -->
+          <button type="button"
+                  @click="toggleMoon()"
+                  aria-label="Toggle Signature and Midnight Dark themes"
+                  title="Toggle Signature / Midnight Dark"
+                  class="w-10 h-10 inline-flex items-center justify-center rounded-lg sm-btn-secondary">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+            </svg>
+          </button>
+
+          <!-- Account Profile Menu -->
+          <div class="relative hidden sm:block" x-data="{ accountOpen: false }" @click.outside="accountOpen = false">
+            <button type="button"
+                    @click="accountOpen = !accountOpen"
+                    :aria-expanded="accountOpen.toString()"
+                    aria-label="Account menu"
+                    class="h-10 px-2.5 inline-flex items-center gap-2 rounded-lg sm-btn-secondary text-xs font-semibold">
+              <span class="w-6 h-6 rounded-full inline-flex items-center justify-center text-[11px] font-bold text-white shrink-0"
+                    style="background: var(--sm-gradient-brand);">
+                {{ user.full_name|slice:":1"|upper }}
+              </span>
+              <span class="hidden xl:inline max-w-[120px] truncate">{{ user.full_name }}</span>
+              <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            <div x-show="accountOpen"
+                 x-cloak
+                 x-transition:enter="transition ease-out duration-150"
+                 x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                 x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-100"
+                 x-transition:leave-start="opacity-100 scale-100"
+                 x-transition:leave-end="opacity-0 scale-95"
+                 class="sm-dropdown-menu absolute right-0 mt-2 z-40">
+              <div class="px-2.5 py-2 border-b mb-1" style="border-color: var(--sm-border);">
+                <div class="text-xs font-semibold truncate">{{ user.full_name }}</div>
+                <div class="text-[11px] truncate" style="color: var(--sm-text-muted);">
+                  {% if active_company %}{{ active_company.name }}{% else %}{{ user.email }}{% endif %}
+                </div>
+              </div>
+              <a href="{% url 'core:settings' %}" class="sm-dropdown-item">Settings &amp; Themes</a>
+              <a href="{% url 'core:privacy' %}" class="sm-dropdown-item">Privacy &amp; Retention</a>
+              <form method="post" action="{% url 'accounts:logout' %}" class="mt-1 pt-1 border-t" style="border-color: var(--sm-border);">
+                {% csrf_token %}
+                <button type="submit" class="sm-dropdown-item" style="color: var(--sm-danger);">Sign Out</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Role-Aware Primary Action -->
+          {% if user.is_recruiter_side %}
+            <a href="{% url 'vacancies:create' %}" class="h-10 px-3.5 sm:px-4 text-xs font-semibold rounded-lg sm-btn-primary whitespace-nowrap shrink-0">
+              New Vacancy
+            </a>
+          {% else %}
+            <a href="{% url 'vacancies:list' %}" class="h-10 px-3.5 sm:px-4 text-xs font-semibold rounded-lg sm-btn-primary whitespace-nowrap shrink-0">
+              Find Jobs
+            </a>
+          {% endif %}
+        </div>
+      </header>
+
+      <!-- Responsive Mobile Drawer Overlay -->
+      <div x-show="mobileMenuOpen"
+           x-cloak
+           class="lg:hidden fixed inset-0 z-50 flex"
+           role="dialog"
+           aria-modal="true"
+           aria-label="Mobile navigation">
+        <div x-show="mobileMenuOpen"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             @click="mobileMenuOpen = false"
+             class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"></div>
+
+        <aside x-show="mobileMenuOpen"
+               x-transition:enter="transition ease-out duration-200 transform"
+               x-transition:enter-start="-translate-x-full"
+               x-transition:enter-end="translate-x-0"
+               x-transition:leave="transition ease-in duration-150 transform"
+               x-transition:leave-start="translate-x-0"
+               x-transition:leave-end="-translate-x-full"
+               class="relative z-10 flex flex-col h-full max-w-[82vw] sm-sidebar">
+          <div class="sm-sidebar-header flex items-center justify-between px-4 shrink-0">
+            <a href="{% url 'core:dashboard' %}" class="inline-flex items-center gap-2 whitespace-nowrap">
+              <span class="sm-brand-mark" aria-hidden="true">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6.5c-1.8-1.5-5.6-1.8-7.4.2-1.8 2 .2 4 3 4.8 2.8.8 5 2.4 3.4 4.9-1.6 2.4-6 2.2-8.2.3" />
+                </svg>
+              </span>
+              <span class="font-display text-lg font-bold tracking-tight" style="color: var(--sm-sidebar-brand);">
+                SkillMatch
+              </span>
+            </a>
+            <button type="button"
+                    @click="mobileMenuOpen = false"
+                    aria-label="Close navigation menu"
+                    class="w-9 h-9 inline-flex items-center justify-center rounded-lg"
+                    style="color: var(--sm-sidebar-text); background-color: var(--sm-sidebar-surface);">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="px-3.5 pt-4 pb-2 shrink-0">
+            <div class="sm-sidebar-account px-3.5 py-3 text-xs">
+              <div class="font-semibold text-sm truncate" style="color: var(--sm-sidebar-text);">{{ user.full_name }}</div>
+              {% if active_company %}
+                <div class="truncate mt-0.5" style="color: var(--sm-sidebar-text-muted);">
+                  {{ active_company.name }} · {{ active_membership.get_role_display }}
+                </div>
+              {% else %}
+                <div class="truncate mt-0.5" style="color: var(--sm-sidebar-text-muted);">Candidate Account</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <nav class="flex-1 overflow-y-auto px-3.5 py-3" aria-label="Mobile workspace navigation" @click="mobileMenuOpen = false">
+            {% include 'includes/sidebar_nav.html' %}
+          </nav>
+
+          <div class="p-3.5 sm-sidebar-footer shrink-0">
+            <form method="post" action="{% url 'accounts:logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="sm-sidebar-signout">Sign Out</button>
+            </form>
+          </div>
+        </aside>
+      </div>
+
+      <main class="sm-workspace-main sm-page-enter">
+        {% include 'includes/messages.html' %}
+        {% block workspace_content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+{% else %}
+  <!-- Public 3-Zone Top Bar Contract -->
+  <header class="sm-topbar sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
+      <a href="{% url 'core:landing' %}" class="inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight whitespace-nowrap shrink-0" style="color: var(--sm-text);">
+        <span class="sm-brand-mark" aria-hidden="true">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6.5c-1.8-1.5-5.6-1.8-7.4.2-1.8 2 .2 4 3 4.8 2.8.8 5 2.4 3.4 4.9-1.6 2.4-6 2.2-8.2.3" />
+          </svg>
+        </span>
+        <span>SkillMatch</span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium" style="color: var(--sm-text-muted);" aria-label="Public navigation">
+        <a href="{% url 'vacancies:list' %}" class="hover:underline whitespace-nowrap shrink-0">Vacancies</a>
+        <a href="{% url 'accounts:register_recruiter' %}" class="hover:underline whitespace-nowrap shrink-0">For Recruiters</a>
+        <a href="{% url 'accounts:register_candidate' %}" class="hover:underline whitespace-nowrap shrink-0">For Candidates</a>
+        <a href="{% url 'core:privacy' %}" class="hover:underline whitespace-nowrap shrink-0">Privacy</a>
+        <a href="{% url 'core:settings' %}" class="hover:underline whitespace-nowrap shrink-0">Themes</a>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button"
+                @click="toggleMoon()"
+                aria-label="Toggle Signature and Midnight Dark themes"
+                title="Toggle Signature / Midnight Dark"
+                class="w-10 h-10 inline-flex items-center justify-center rounded-lg sm-btn-secondary">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+        <a href="{% url 'accounts:login' %}" class="h-10 px-4 text-sm font-semibold rounded-lg sm-btn-primary whitespace-nowrap shrink-0">
+          Sign In
+        </a>
+        <button type="button"
+                @click="mobileMenuOpen = !mobileMenuOpen"
+                :aria-expanded="mobileMenuOpen.toString()"
+                aria-label="Toggle public menu"
+                class="md:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg sm-btn-secondary">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div x-show="mobileMenuOpen"
+         x-cloak
+         x-transition:enter="transition ease-out duration-150"
+         x-transition:enter-start="opacity-0 -translate-y-1"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         class="md:hidden border-t px-4 py-3 space-y-1 text-sm font-medium"
+         style="background-color: var(--sm-surface); border-color: var(--sm-border);">
+      <a href="{% url 'vacancies:list' %}" class="block px-3 py-2 rounded-lg" style="color: var(--sm-text);">Vacancies</a>
+      <a href="{% url 'accounts:register_recruiter' %}" class="block px-3 py-2 rounded-lg" style="color: var(--sm-text);">For Recruiters</a>
+      <a href="{% url 'accounts:register_candidate' %}" class="block px-3 py-2 rounded-lg" style="color: var(--sm-text);">For Candidates</a>
+      <a href="{% url 'core:privacy' %}" class="block px-3 py-2 rounded-lg" style="color: var(--sm-text);">Privacy</a>
+      <a href="{% url 'core:settings' %}" class="block px-3 py-2 rounded-lg" style="color: var(--sm-text);">Themes</a>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
+      {% include 'includes/messages.html' %}
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-t py-8 mt-16" style="background-color: var(--sm-surface); border-color: var(--sm-border); color: var(--sm-text-muted);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div class="font-medium">SkillMatch Intelligent Recruitment Platform · Multi-Tenant ATS</div>
+      <div class="flex items-center gap-5">
+        <a href="{% url 'core:privacy' %}" class="hover:underline">Privacy &amp; 12-Month Retention</a>
+        <a href="{% url 'core:settings' %}" class="hover:underline">Theme Preferences</a>
+      </div>
+    </div>
+  </footer>
+{% endif %}
+
+<script defer src="{% static 'js/animations.js' %}?v=1"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

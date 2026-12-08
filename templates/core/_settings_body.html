@@ -1,0 +1,70 @@
+<div class="space-y-8">
+  <div>
+    <h1 class="font-display text-2xl font-bold tracking-tight">Theme &amp; Account Settings</h1>
+    <p class="text-sm mt-1" style="color: var(--sm-text-muted);">
+      Select any of the four SkillMatch interface themes or manage your privacy and retention preferences.
+    </p>
+  </div>
+
+  <div class="sm-card p-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <h2 class="font-display text-lg font-semibold">Interface Theme</h2>
+        <p class="text-xs mt-1" style="color: var(--sm-text-muted);">
+          Your selection persists across sessions. The Moon icon toggles Signature and Midnight Dark.
+        </p>
+      </div>
+      <button type="button" @click="toggleMoon()" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-secondary cursor-pointer">
+        Toggle Signature / Midnight Dark
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {% for t in themes %}
+        <button type="button"
+                @click="setTheme('{{ t.key }}')"
+                :style="currentTheme === '{{ t.key }}' ? 'border-color: var(--sm-primary); box-shadow: 0 0 0 2px var(--sm-primary); background-color: var(--sm-surface-alt);' : 'border-color: var(--sm-border); background-color: var(--sm-surface-alt);'"
+                class="text-left p-5 rounded-xl border transition-all cursor-pointer">
+          <div class="flex items-center justify-between gap-3 mb-2">
+            <span class="font-display font-semibold text-sm">{{ t.name }}</span>
+            <span class="text-xs font-mono" x-show="currentTheme === '{{ t.key }}'">Active</span>
+          </div>
+          <p class="text-xs mb-4" style="color: var(--sm-text-muted);">{{ t.description }}</p>
+          <div class="flex items-center gap-2">
+            {% for color in t.swatches %}
+              <span class="w-6 h-6 rounded border" style="background-color: {{ color }}; border-color: var(--sm-border);" title="{{ color }}"></span>
+            {% endfor %}
+          </div>
+        </button>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if user.is_authenticated %}
+  <div class="sm-card p-6">
+    <h2 class="font-display text-lg font-semibold mb-2">Data Retention &amp; Account Deletion</h2>
+    <p class="text-sm mb-4" style="color: var(--sm-text-muted);">
+      Inactive candidate records are anonymized automatically after 12 months. You may also schedule account deletion below.
+    </p>
+    {% if user.deletion_scheduled_for %}
+      <div class="p-4 rounded-lg border mb-4 text-sm" style="border-color: var(--sm-warning); background-color: var(--sm-surface-alt);">
+        Deletion scheduled for <span class="font-mono font-semibold">{{ user.deletion_scheduled_for|date:"Y-m-d" }}</span>.
+      </div>
+      <form method="post" action="{% url 'accounts:cancel_deletion' %}">
+        {% csrf_token %}
+        <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-lg sm-btn-primary cursor-pointer">
+          Cancel Deletion Request
+        </button>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'accounts:request_deletion' %}">
+        {% csrf_token %}
+        <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-lg border cursor-pointer"
+                style="border-color: var(--sm-danger); color: var(--sm-danger);">
+          Request Account &amp; Data Deletion
+        </button>
+      </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>

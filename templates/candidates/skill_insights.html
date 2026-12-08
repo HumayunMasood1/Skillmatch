@@ -1,0 +1,312 @@
+{% extends 'base.html' %}
+
+{% block title %}Skill Insights — SkillMatch{% endblock %}
+{% block breadcrumb %}Candidate Portal / Skill Insights{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="sm-page-header">
+    <div class="space-y-1 max-w-2xl">
+      <h1 class="font-display text-2xl font-bold tracking-tight">Deterministic Skill Insights</h1>
+      <p class="text-sm" style="color: var(--sm-text-muted);">
+        Transparent criteria analysis comparing your stored profile against {{ published_count }} published vacanc{{ published_count|pluralize:"y,ies" }}.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+      <a href="{% url 'candidates:profile_edit' %}" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+        Edit Profile
+      </a>
+      <a href="{% url 'vacancies:list' %}?sort=match" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-primary">
+        Explore Jobs
+      </a>
+    </div>
+  </div>
+
+  {% if profile.needs_manual_review %}
+    <div class="sm-callout sm-callout-warning flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-0.5 text-xs">
+        <div class="font-semibold" style="color: var(--sm-text);">Profile Completeness Note</div>
+        <p style="color: var(--sm-text-muted);">
+          Your last uploaded resume flagged partial parsing. Verify your experience, education, and skills for accurate comparisons.
+        </p>
+      </div>
+      <a href="{% url 'candidates:profile_edit' %}" class="text-xs font-semibold hover:underline shrink-0" style="color: var(--sm-primary);">
+        Review Profile
+      </a>
+    </div>
+  {% endif %}
+
+  <!-- 4-Card KPI Overview -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Listed Skills</div>
+      <div>
+        <div class="font-display text-2xl font-bold tabular-nums">{{ profile_skills|length }}</div>
+        <div class="text-xs mt-0.5" style="color: var(--sm-text-muted);">On your candidate profile</div>
+      </div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Open Roles Analyzed</div>
+      <div>
+        <div class="font-display text-2xl font-bold tabular-nums">{{ published_count }}</div>
+        <div class="text-xs mt-0.5" style="color: var(--sm-text-muted);">Currently published vacancies</div>
+      </div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Required Skill Gaps</div>
+      <div>
+        <div class="font-display text-2xl font-bold tabular-nums">{{ missing_required_ranked|length }}</div>
+        <div class="text-xs mt-0.5" style="color: var(--sm-text-muted);">Unique missing required skills</div>
+      </div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Profile Readiness</div>
+      <div>
+        <div class="font-display text-2xl font-bold tabular-nums">{{ completion_pct }}%</div>
+        <div class="text-xs mt-0.5" style="color: var(--sm-text-muted);">Profile &amp; resume completeness</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Asymmetric Insights Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: High-Impact Gaps, Matched Skills & Top Alignments -->
+    <div class="lg:col-span-8 space-y-6">
+      <!-- High-Impact Missing Required Skills -->
+      <section class="sm-card overflow-hidden">
+        <div class="px-6 py-4 border-b flex flex-wrap items-center justify-between gap-2" style="border-color: var(--sm-border);">
+          <div>
+            <h2 class="font-display text-base font-semibold">High-Impact Missing Required Skills</h2>
+            <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">
+              Ranked by how often each unheld required skill appears across published openings. Only add skills once you hold verifiable experience.
+            </p>
+          </div>
+          <span class="font-mono text-xs tabular-nums" style="color: var(--sm-text-muted);">
+            50% Weight Category
+          </span>
+        </div>
+
+        {% if missing_required_ranked %}
+          <div class="divide-y" style="border-color: var(--sm-border);">
+            {% for gap in missing_required_ranked|slice:":12" %}
+              <div class="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1.5 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="sm-chip sm-chip-missing">{{ gap.name }}</span>
+                    <span class="text-xs font-mono tabular-nums" style="color: var(--sm-text-muted);">
+                      Required by {{ gap.count }} role{{ gap.count|pluralize }}
+                    </span>
+                  </div>
+                  <p class="text-xs leading-relaxed" style="color: var(--sm-text-muted);">
+                    {{ gap.reason }} Build practical projects or documented coursework in {{ gap.name }}, then update your profile once ready.
+                  </p>
+                  {% if gap.vacancies %}
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+                      <span style="color: var(--sm-text-muted);">Requested in:</span>
+                      {% for vac in gap.vacancies %}
+                        <a href="{% url 'vacancies:detail' vac.pk %}" class="font-semibold hover:underline" style="color: var(--sm-primary);">
+                          {{ vac.title }}
+                        </a>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+                <a href="{% url 'vacancies:list' %}?skill={{ gap.name|urlencode }}"
+                   class="px-3 py-1.5 text-xs font-semibold rounded-lg sm-btn-secondary shrink-0 self-start sm:self-center">
+                  View Roles
+                </a>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          {% url 'vacancies:list' as jobs_url %}
+          {% if published_count %}
+            {% include 'includes/empty_state.html' with title="No required skill gaps detected" description="Your current skills cover the required skills across the analyzed published openings." action_url=jobs_url action_label="Explore Open Roles" %}
+          {% else %}
+            {% include 'includes/empty_state.html' with title="No published vacancies to compare" description="Skill gap prioritization will populate once employers publish open vacancies." action_url=jobs_url action_label="Check Job Board" %}
+          {% endif %}
+        {% endif %}
+      </section>
+
+      <!-- Matched Required & Preferred Skills -->
+      <section class="sm-card p-6 space-y-5">
+        <div>
+          <h2 class="font-display text-base font-semibold">Matched &amp; Preferred Skill Signals</h2>
+          <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">
+            Skills already matched against current market openings alongside preferred skills (10% bonus category).
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="space-y-2">
+            <div class="text-xs font-semibold" style="color: var(--sm-success);">Matched Required Skills</div>
+            {% if matched_required_ranked %}
+              <div class="flex flex-wrap gap-1.5">
+                {% for item in matched_required_ranked %}
+                  <span class="sm-chip sm-chip-matched">{{ item.name }} · {{ item.count }}</span>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-xs" style="color: var(--sm-text-muted);">No matched required skills across open roles yet.</p>
+            {% endif %}
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-semibold" style="color: var(--sm-primary);">Preferred Skill Opportunities (10% Weight)</div>
+            {% if missing_preferred_ranked or matched_preferred_ranked %}
+              <div class="flex flex-wrap gap-1.5">
+                {% for item in matched_preferred_ranked|slice:":6" %}
+                  <span class="sm-chip sm-chip-matched">{{ item.name }} · {{ item.count }}</span>
+                {% endfor %}
+                {% for item in missing_preferred_ranked|slice:":8" %}
+                  <span class="sm-chip sm-chip-preferred">{{ item.name }} · {{ item.count }}</span>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-xs" style="color: var(--sm-text-muted);">No preferred skill listings found across analyzed vacancies.</p>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+
+      <!-- Top Open Role Alignments -->
+      <section class="sm-card overflow-hidden">
+        <div class="px-6 py-4 border-b flex items-center justify-between gap-2" style="border-color: var(--sm-border);">
+          <div>
+            <h2 class="font-display text-base font-semibold">Strongest Open Role Alignments</h2>
+            <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">Highest deterministic criteria compatibility across currently published jobs.</p>
+          </div>
+          <a href="{% url 'vacancies:list' %}?sort=match" class="text-xs font-semibold hover:underline" style="color: var(--sm-primary);">
+            View All
+          </a>
+        </div>
+
+        {% if vacancy_analyses %}
+          <div class="divide-y" style="border-color: var(--sm-border);">
+            {% for item in vacancy_analyses %}
+              <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="min-w-0 space-y-1">
+                  <a href="{% url 'vacancies:detail' item.vacancy.pk %}" class="font-display text-sm font-semibold hover:underline block truncate">
+                    {{ item.vacancy.title }}
+                  </a>
+                  <div class="text-xs" style="color: var(--sm-text-muted);">
+                    {{ item.vacancy.company.name }} · {{ item.vacancy.location }} ·
+                    {{ item.match.matched_skills|length }} matched, {{ item.match.missing_skills|length }} missing required
+                  </div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <span class="font-mono text-base font-bold tabular-nums">{{ item.match.overall_score }}%</span>
+                  <a href="{% url 'vacancies:detail' item.vacancy.pk %}" class="px-3 py-1.5 text-xs font-semibold rounded-lg sm-btn-secondary">
+                    Breakdown
+                  </a>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="p-6 text-xs" style="color: var(--sm-text-muted);">No published roles available for alignment ranking.</div>
+        {% endif %}
+      </section>
+    </div>
+
+    <!-- Right Column: Skill Inventory, Exp/Edu Alignment, Application Explanations & Weights -->
+    <div class="lg:col-span-4 space-y-6">
+      <section class="sm-card p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display text-sm font-semibold">Your Skill Inventory</h2>
+          <a href="{% url 'candidates:profile_edit' %}" class="text-xs font-semibold hover:underline" style="color: var(--sm-primary);">
+            Update
+          </a>
+        </div>
+        {% if profile_skills %}
+          <div class="flex flex-wrap gap-1.5">
+            {% for ps in profile_skills %}
+              <span class="sm-chip {% if ps.source == 'PARSED' %}sm-chip-preferred{% endif %}">
+                {{ ps.skill.name }} · {{ ps.get_source_display }}
+              </span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-xs leading-relaxed" style="color: var(--sm-text-muted);">
+            No skills added yet. Add skills on your profile or upload a PDF resume to unlock personalized insights.
+          </p>
+        {% endif %}
+      </section>
+
+      <section class="sm-card p-5 space-y-3">
+        <h2 class="font-display text-sm font-semibold">Experience &amp; Education Alignment</h2>
+        <div class="space-y-2.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span style="color: var(--sm-text-muted);">Meets experience minimum</span>
+            <span class="font-mono font-semibold tabular-nums">{{ alignment_summary.exp_meets }} role{{ alignment_summary.exp_meets|pluralize }}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span style="color: var(--sm-text-muted);">Below experience minimum</span>
+            <span class="font-mono font-semibold tabular-nums">{{ alignment_summary.exp_below }} role{{ alignment_summary.exp_below|pluralize }}</span>
+          </div>
+          {% if alignment_summary.exp_missing %}
+            <div class="flex items-center justify-between gap-2" style="color: var(--sm-warning);">
+              <span>Missing your years of experience</span>
+              <span class="font-mono font-semibold tabular-nums">{{ alignment_summary.exp_missing }}</span>
+            </div>
+          {% endif %}
+          <div class="border-t pt-2.5 flex items-center justify-between gap-2" style="border-color: var(--sm-border);">
+            <span style="color: var(--sm-text-muted);">Meets education requirement</span>
+            <span class="font-mono font-semibold tabular-nums">{{ alignment_summary.edu_full }} role{{ alignment_summary.edu_full|pluralize }}</span>
+          </div>
+          {% if alignment_summary.edu_partial %}
+            <div class="flex items-center justify-between gap-2">
+              <span style="color: var(--sm-text-muted);">Partial education match</span>
+              <span class="font-mono font-semibold tabular-nums">{{ alignment_summary.edu_partial }}</span>
+            </div>
+          {% endif %}
+          {% if alignment_summary.edu_missing %}
+            <div class="flex items-center justify-between gap-2" style="color: var(--sm-warning);">
+              <span>Missing your education level</span>
+              <span class="font-mono font-semibold tabular-nums">{{ alignment_summary.edu_missing }}</span>
+            </div>
+          {% endif %}
+        </div>
+      </section>
+
+      {% if applications %}
+        <section class="sm-card p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-display text-sm font-semibold">Application Explanations</h2>
+            <a href="{% url 'applications:candidate_list' %}" class="text-xs font-semibold hover:underline" style="color: var(--sm-primary);">
+              All
+            </a>
+          </div>
+          <div class="space-y-3 divide-y" style="border-color: var(--sm-border);">
+            {% for app in applications|slice:":4" %}
+              <div class="{% if not forloop.first %}pt-3{% endif %} space-y-1 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <a href="{% url 'vacancies:detail' app.vacancy_id %}" class="font-semibold hover:underline truncate">{{ app.vacancy.title }}</a>
+                  <span class="font-mono font-semibold tabular-nums shrink-0">{{ app.compatibility_score }}%</span>
+                </div>
+                {% if app.score_breakdown_json.explanation %}
+                  <p class="leading-relaxed" style="color: var(--sm-text-muted);">{{ app.score_breakdown_json.explanation }}</p>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      <section class="sm-card p-5 space-y-2.5 text-xs">
+        <h2 class="font-display text-sm font-semibold">Deterministic Criteria Weights</h2>
+        <div class="space-y-1.5" style="color: var(--sm-text-muted);">
+          <div class="flex justify-between"><span>Required Skills</span><span class="font-mono font-semibold" style="color: var(--sm-text);">50%</span></div>
+          <div class="flex justify-between"><span>Experience Alignment</span><span class="font-mono font-semibold" style="color: var(--sm-text);">25%</span></div>
+          <div class="flex justify-between"><span>Education Level</span><span class="font-mono font-semibold" style="color: var(--sm-text);">15%</span></div>
+          <div class="flex justify-between"><span>Preferred Skills</span><span class="font-mono font-semibold" style="color: var(--sm-text);">10%</span></div>
+        </div>
+        <p class="pt-2 border-t leading-relaxed text-[11px]" style="border-color: var(--sm-border); color: var(--sm-text-muted);">
+          Demographic attributes are excluded. Alignment scores are deterministic criteria metrics and not predictions or hiring probabilities.
+        </p>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

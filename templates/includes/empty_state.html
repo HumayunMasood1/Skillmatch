@@ -1,0 +1,18 @@
+<div class="sm-empty-state">
+  <div class="sm-empty-icon" aria-hidden="true">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-3.586a1 1 0 00-.707.293l-1.414 1.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293L8.293 13.293A1 1 0 007.586 13H4" />
+    </svg>
+  </div>
+  <div class="space-y-1 max-w-md">
+    <h3 class="font-display text-sm font-semibold">{{ title|default:"Nothing here yet" }}</h3>
+    <p class="text-xs leading-relaxed" style="color: var(--sm-text-muted);">
+      {{ description|default:"Records will appear here as activity begins." }}
+    </p>
+  </div>
+  {% if action_url and action_label %}
+    <a href="{{ action_url }}" class="px-4 py-2 text-xs font-semibold sm-btn-primary mt-1">
+      {{ action_label }}
+    </a>
+  {% endif %}
+</div>

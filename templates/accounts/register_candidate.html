@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Register Candidate — SkillMatch{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto px-6 py-14">
+  <div class="sm-card p-8">
+    <h1 class="font-display text-2xl font-bold mb-2">Create Candidate Account</h1>
+    <p class="text-sm mb-6" style="color: var(--sm-text-muted);">Upload your resume, inspect skill gaps, and track applications.</p>
+
+    {% if form.non_field_errors or form.errors %}
+      <div class="p-3 rounded-lg border text-xs mb-4" style="border-color: var(--sm-danger); color: var(--sm-danger);">
+        {% if form.non_field_errors %}
+          {{ form.non_field_errors|striptags }}
+        {% else %}
+          Please fix the highlighted fields below and re-enter your password.
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      <div>
+        <label class="block text-xs font-semibold mb-1.5" for="id_full_name">Full Name</label>
+        <input class="sm-input" type="text" name="full_name" id="id_full_name" required value="{{ form.full_name.value|default:'' }}" />
+        {% if form.full_name.errors %}<p class="text-xs mt-1" style="color: var(--sm-danger);">{{ form.full_name.errors|striptags }}</p>{% endif %}
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1.5" for="id_email">Email Address</label>
+        <input class="sm-input" type="email" name="email" id="id_email" required value="{{ form.email.value|default:'' }}" />
+        {% if form.email.errors %}<p class="text-xs mt-1" style="color: var(--sm-danger);">{{ form.email.errors|striptags }}</p>{% endif %}
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1.5" for="id_password">Password</label>
+        <input class="sm-input" type="password" name="password" id="id_password" required />
+        <p class="text-xs mt-1" style="color: var(--sm-text-muted);">{{ form.password.help_text }}</p>
+        {% if form.password.errors %}<p class="text-xs mt-1" style="color: var(--sm-danger);">{{ form.password.errors|striptags }}</p>{% endif %}
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1.5" for="id_confirm_password">Confirm Password</label>
+        <input class="sm-input" type="password" name="confirm_password" id="id_confirm_password" required />
+        {% if form.confirm_password.errors %}<p class="text-xs mt-1" style="color: var(--sm-danger);">{{ form.confirm_password.errors|striptags }}</p>{% endif %}
+      </div>
+      <label class="flex items-start gap-2.5 text-xs leading-relaxed cursor-pointer">
+        <input type="checkbox" name="consent_given" required class="mt-0.5" {% if form.consent_given.value %}checked{% endif %} />
+        <span>{{ form.consent_given.label }}</span>
+      </label>
+      {% if form.consent_given.errors %}<p class="text-xs" style="color: var(--sm-danger);">{{ form.consent_given.errors|striptags }}</p>{% endif %}
+
+      <button type="submit" class="w-full py-2.5 px-4 text-sm font-semibold rounded-lg sm-btn-primary cursor-pointer">
+        Create Candidate Account
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+
+{% block title %}Applications Pipeline — SkillMatch{% endblock %}
+{% block breadcrumb %}Applications / Company Pipeline{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6"
+     x-data="{
+       viewMode: localStorage.getItem('sm_pipeline_view') || 'table',
+       setView(mode) {
+         this.viewMode = mode;
+         localStorage.setItem('sm_pipeline_view', mode);
+       }
+     }">
+  <!-- Page Header -->
+  <div class="sm-page-header">
+    <div>
+      <h1 class="font-display text-2xl font-bold tracking-tight">Applications Pipeline</h1>
+      <p class="text-sm mt-1" style="color: var(--sm-text-muted);">
+        Track candidates across recruitment stages. WITHDRAWN is reserved for candidate-initiated withdrawal.
+      </p>
+    </div>
+
+    <div class="sm-segmented shrink-0" role="group" aria-label="Pipeline display mode">
+      <button type="button"
+              @click="setView('table')"
+              :class="{ 'is-active': viewMode === 'table' }"
+              class="sm-segment-btn">
+        Table View
+      </button>
+      <button type="button"
+              @click="setView('board')"
+              :class="{ 'is-active': viewMode === 'board' }"
+              class="sm-segment-btn">
+        Stage Board
+      </button>
+    </div>
+  </div>
+
+  <!-- Stage Filter Tabs & Search -->
+  <div class="sm-card p-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="sm-segmented" role="navigation" aria-label="Filter pipeline by stage">
+      <a href="?status=ALL{% if query %}&q={{ query|urlencode }}{% endif %}"
+         class="sm-segment-btn {% if status_filter == 'ALL' %}is-active{% endif %}">
+        <span>All</span>
+        <span class="font-mono tabular-nums opacity-75">{{ status_counts.ALL|default:0 }}</span>
+      </a>
+      {% for st in stage_tabs %}
+        <a href="?status={{ st.val }}{% if query %}&q={{ query|urlencode }}{% endif %}"
+           class="sm-segment-btn {% if status_filter == st.val %}is-active{% endif %}">
+          <span>{{ st.label }}</span>
+          <span class="font-mono tabular-nums opacity-75">{{ st.count }}</span>
+        </a>
+      {% endfor %}
+    </div>
+
+    <form method="get" class="flex flex-wrap items-center gap-2">
+      {% if status_filter and status_filter != 'ALL' %}
+        <input type="hidden" name="status" value="{{ status_filter }}" />
+      {% endif %}
+      <div class="sm-search-wrap">
+        <svg class="sm-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <input type="text" name="q" value="{{ query }}" placeholder="Search candidate or vacancy..." class="sm-input sm-search-input text-xs w-56" />
+      </div>
+      <button type="submit" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">Search</button>
+      {% if query or status_filter != 'ALL' %}
+        <a href="{% url 'applications:recruiter_pipeline' %}" class="px-2.5 py-2 text-xs font-medium sm-btn-ghost">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if applications %}
+    <!-- Table View -->
+    <div x-show="viewMode === 'table'" class="sm-card overflow-hidden">
+      <div class="sm-table-wrap">
+        <table class="sm-table">
+          <thead>
+            <tr>
+              <th>Candidate</th>
+              <th>Vacancy</th>
+              <th class="text-right">Alignment</th>
+              <th>Current Stage</th>
+              <th class="text-right">Transition Stage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for app in applications %}
+            <tr>
+              <td>
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="sm-avatar-initials" aria-hidden="true">
+                    {{ app.candidate_profile.full_name|default:"U"|slice:":1"|upper }}
+                  </span>
+                  <div class="min-w-0">
+                    {% if app.talent_pool_entry %}
+                      <a href="{% url 'candidates:recruiter_detail' app.talent_pool_entry.pk %}" class="font-semibold hover:underline block truncate">
+                        {{ app.candidate_profile.full_name|default:"Unnamed Candidate" }}
+                      </a>
+                    {% else %}
+                      <span class="font-semibold block truncate">{{ app.candidate_profile.full_name|default:"Unnamed Candidate" }}</span>
+                    {% endif %}
+                    <div class="flex flex-wrap items-center gap-1 mt-1">
+                      {% for sname in app.matched_skills_json|slice:":3" %}
+                        <span class="sm-chip sm-chip-matched">{{ sname }}</span>
+                      {% endfor %}
+                      {% if app.needs_manual_review %}
+                        <span class="text-[11px] font-semibold" style="color: var(--sm-warning);">Manual review</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <a href="{% url 'vacancies:rankings' app.vacancy_id %}" class="text-xs font-medium hover:underline">
+                  {{ app.vacancy.title }}
+                </a>
+              </td>
+              <td class="text-right">
+                {% include 'includes/score_bar.html' with score=app.compatibility_score compact=True %}
+              </td>
+              <td>
+                {% include 'includes/status_badge.html' with status=app.status label=app.get_status_display %}
+              </td>
+              <td class="text-right whitespace-nowrap">
+                {% if app.status == 'WITHDRAWN' %}
+                  <span class="text-xs" style="color: var(--sm-text-muted);">Withdrawn by candidate</span>
+                {% else %}
+                  <form method="post" action="{% url 'applications:update_status' app.pk %}" class="inline-flex items-center gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <select name="status" class="sm-input text-xs w-36 py-1.5" aria-label="Update stage for {{ app.candidate_profile.full_name|default:'candidate' }}">
+                      {% for val, label in recruiter_status_choices %}
+                        <option value="{{ val }}" {% if app.status == val %}selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="px-3 py-1.5 text-xs font-semibold rounded-lg sm-btn-secondary">
+                      Update
+                    </button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include 'includes/pagination.html' with page_obj=page_obj q=query status=status_filter %}
+    </div>
+
+    <!-- Kanban-Style Stage Board View (preserves exact POST stage transitions & authorization) -->
+    <div x-show="viewMode === 'board'" x-cloak class="space-y-4">
+      <div class="sm-pipeline-board">
+        {% for st in stage_tabs %}
+          {% if status_filter == 'ALL' or status_filter == st.val %}
+            {% if st.val != 'WITHDRAWN' or st.count > 0 %}
+              <div class="sm-stage-column">
+                <div class="flex items-center justify-between px-1">
+                  {% include 'includes/status_badge.html' with status=st.val label=st.label %}
+                  <span class="font-mono text-xs font-semibold tabular-nums" style="color: var(--sm-text-muted);">{{ st.count }}</span>
+                </div>
+                <div class="space-y-2.5">
+                  {% for app in applications %}
+                    {% if app.status == st.val %}
+                      <div class="sm-pipeline-card space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="min-w-0">
+                            {% if app.talent_pool_entry %}
+                              <a href="{% url 'candidates:recruiter_detail' app.talent_pool_entry.pk %}" class="font-semibold text-sm hover:underline block truncate">
+                                {{ app.candidate_profile.full_name|default:"Unnamed Candidate" }}
+                              </a>
+                            {% else %}
+                              <span class="font-semibold text-sm block truncate">{{ app.candidate_profile.full_name|default:"Unnamed Candidate" }}</span>
+                            {% endif %}
+                            <a href="{% url 'vacancies:rankings' app.vacancy_id %}" class="text-xs hover:underline block truncate mt-0.5" style="color: var(--sm-text-muted);">
+                              {{ app.vacancy.title }}
+                            </a>
+                          </div>
+                          <span class="font-mono text-xs font-bold tabular-nums shrink-0">{{ app.compatibility_score }}%</span>
+                        </div>
+
+                        {% if app.matched_skills_json or app.needs_manual_review %}
+                          <div class="flex flex-wrap gap-1">
+                            {% for sname in app.matched_skills_json|slice:":3" %}
+                              <span class="sm-chip sm-chip-matched">{{ sname }}</span>
+                            {% endfor %}
+                            {% if app.needs_manual_review %}
+                              <span class="sm-chip sm-chip-missing">Review Required</span>
+                            {% endif %}
+                          </div>
+                        {% endif %}
+
+                        {% if app.status != 'WITHDRAWN' %}
+                          <form method="post" action="{% url 'applications:update_status' app.pk %}" class="pt-2 border-t flex items-center gap-1.5" style="border-color: var(--sm-border);">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                            <select name="status" class="sm-input text-xs py-1 flex-1 min-w-0">
+                              {% for val, label in recruiter_status_choices %}
+                                <option value="{{ val }}" {% if app.status == val %}selected{% endif %}>{{ label }}</option>
+                              {% endfor %}
+                            </select>
+                            <button type="submit" class="px-2.5 py-1 text-xs font-semibold rounded-md sm-btn-secondary shrink-0">
+                              Move
+                            </button>
+                          </form>
+                        {% endif %}
+                      </div>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% if page_obj and page_obj.paginator.num_pages > 1 %}
+        <div class="sm-card overflow-hidden">
+          {% include 'includes/pagination.html' with page_obj=page_obj q=query status=status_filter %}
+        </div>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="sm-card">
+      {% url 'vacancies:list' as vac_url %}
+      {% include 'includes/empty_state.html' with title="No applications in this stage" description="Applications appear here as candidates apply or as you assign talent pool profiles to open vacancies." action_url=vac_url action_label="View Vacancies" %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+
+{% block title %}Batch {{ batch.id|stringformat:"s"|slice:":8" }} — SkillMatch{% endblock %}
+{% block breadcrumb %}Upload History / Batch {{ batch.id|stringformat:"s"|slice:":8" }}{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6"
+     x-data="batchPoller('{% url 'resumes:batch_status_api' batch.id %}', '{{ batch.status }}')"
+     x-init="startPolling()">
+  <!-- Header & Recovery Actions -->
+  <div class="sm-page-header">
+    <div>
+      <div class="flex flex-wrap items-center gap-2.5 mb-1.5">
+        <span class="sm-badge sm-badge-primary font-mono" x-text="statusDisplay">{{ batch.get_status_display }}</span>
+        <span class="text-xs font-medium" style="color: var(--sm-text-muted);">
+          {{ batch.vacancy.title|default:"General Talent Pool" }} · Uploaded {{ batch.created_at|date:"M d, Y H:i" }} · Attestation Verified
+        </span>
+      </div>
+      <h1 class="font-display text-2xl font-bold tracking-tight">
+        Batch <span class="font-mono">#{{ batch.id|stringformat:"s"|slice:":8" }}</span>
+      </h1>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      {% if stale_processing_count > 0 %}
+        <form method="post" action="{% url 'resumes:recover_stale_batch' batch.id %}">
+          {% csrf_token %}
+          <button type="submit" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+            Recover Stalled ({{ stale_processing_count }})
+          </button>
+        </form>
+      {% endif %}
+      {% if retryable_failed_count > 0 %}
+        <form method="post" action="{% url 'resumes:retry_failed_batch' batch.id %}">
+          {% csrf_token %}
+          <button type="submit" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-primary">
+            Retry Failed Files ({{ retryable_failed_count }})
+          </button>
+        </form>
+      {% endif %}
+      <a href="{% url 'resumes:history' %}" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+        Back to History
+      </a>
+    </div>
+  </div>
+
+  <!-- Queue Dispatch Failure Banner -->
+  <div x-show="dispatchError" {% if not batch.dispatch_error %}style="display: none;"{% endif %}
+       class="sm-alert sm-alert-danger flex-wrap items-center">
+    <div class="text-xs space-y-1">
+      <div class="font-semibold" style="color: var(--sm-danger);">Background Queue Dispatch Error</div>
+      <div x-text="dispatchError" style="color: var(--sm-text-muted);">{{ batch.dispatch_error }}</div>
+    </div>
+    <form method="post" action="{% url 'resumes:retry_batch_dispatch' batch.id %}">
+      {% csrf_token %}
+      <button type="submit" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-primary whitespace-nowrap">
+        Retry Queue Dispatch
+      </button>
+    </form>
+  </div>
+
+  <!-- Summary Metrics -->
+  <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Status</div>
+      <div class="font-display font-bold text-sm" x-text="statusDisplay">{{ batch.get_status_display }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Total Files</div>
+      <div class="font-mono text-xl font-bold tabular-nums" x-text="totalFiles">{{ batch.total_files }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Pending</div>
+      <div class="font-mono text-xl font-bold tabular-nums" x-text="pendingFiles">{{ pending_count }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Processing</div>
+      <div class="font-mono text-xl font-bold tabular-nums" style="color: var(--sm-primary);" x-text="processingFiles">{{ processing_count }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Successful</div>
+      <div class="font-mono text-xl font-bold tabular-nums" style="color: var(--sm-success);" x-text="successfulFiles">{{ batch.successful_files }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Manual Review</div>
+      <div class="font-mono text-xl font-bold tabular-nums" style="color: var(--sm-warning);" x-text="manualReviewFiles">{{ batch.manual_review_files }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Failed</div>
+      <div class="font-mono text-xl font-bold tabular-nums" style="color: var(--sm-danger);" x-text="failedFiles">{{ batch.failed_files }}</div>
+    </div>
+  </div>
+
+  <!-- Live Celery Progress Card -->
+  <div class="sm-card p-5 space-y-2.5">
+    <div class="flex items-center justify-between text-xs">
+      <span class="font-semibold" style="color: var(--sm-text-muted);">Celery Worker Processing Progress</span>
+      <span class="font-mono font-bold tabular-nums" x-text="processedFiles + '/' + totalFiles + ' (' + progressPercent + '%)'">
+        {{ batch.processed_files }}/{{ batch.total_files }} ({{ batch.progress_percent }}%)
+      </span>
+    </div>
+    <div class="sm-progress-track">
+      <div class="sm-progress-fill sm-progress-fill-brand"
+           :style="'width: ' + progressPercent + '%;'"
+           style="width: {{ batch.progress_percent }}%;"></div>
+    </div>
+  </div>
+
+  <!-- Per-file processing table -->
+  <div class="sm-card overflow-hidden">
+    <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: var(--sm-border);">
+      <h2 class="font-display text-base font-semibold">Per-File Processing Diagnostics</h2>
+      <span class="text-xs font-mono tabular-nums" style="color: var(--sm-text-muted);">{{ logs|length }} file(s)</span>
+    </div>
+    <div class="sm-table-wrap">
+      <table class="sm-table">
+        <thead>
+          <tr>
+            <th>File Name</th>
+            <th>Status</th>
+            <th>Candidate / Diagnostics</th>
+            <th class="text-right">Size</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td class="font-mono text-xs font-medium">{{ log.original_filename }}</td>
+            <td>
+              <div class="inline-flex items-center gap-1.5">
+                {% include 'includes/status_badge.html' with status=log.status label=log.get_status_display %}
+                {% if log.retry_count > 0 %}
+                  <span class="font-mono text-xs" style="color: var(--sm-text-muted);">(Retry #{{ log.retry_count }})</span>
+                {% endif %}
+              </div>
+            </td>
+            <td class="text-xs">
+              {% if log.talent_pool_entry %}
+                <a href="{% url 'candidates:recruiter_detail' log.talent_pool_entry.pk %}" class="font-semibold hover:underline" style="color: var(--sm-primary);">
+                  {{ log.candidate_profile.full_name|default:"Review Extracted Profile" }}
+                </a>
+                <div class="mt-0.5" style="color: var(--sm-text-muted);">
+                  Skills extracted: <span class="font-mono tabular-nums">{{ log.extracted_summary_json.skills_count|default:0 }}</span>
+                  {% if log.extracted_summary_json.review_flags %}
+                    · Flags: {{ log.extracted_summary_json.review_flags|join:", " }}
+                  {% endif %}
+                </div>
+              {% endif %}
+              {% if log.error_message %}
+                <div class="mt-0.5" style="color: {% if log.status == 'FAILED' %}var(--sm-danger){% else %}var(--sm-warning){% endif %};">
+                  {% if log.error_code %}<span class="font-mono font-semibold">{{ log.error_code }}:</span> {% endif %}{{ log.error_message }}
+                </div>
+              {% endif %}
+              {% if not log.talent_pool_entry and not log.error_message %}
+                <span style="color: var(--sm-text-muted);">Waiting for worker output</span>
+              {% endif %}
+            </td>
+            <td class="text-right font-mono text-xs tabular-nums whitespace-nowrap" style="color: var(--sm-text-muted);">
+              {{ log.file_size_bytes|filesizeformat }}
+            </td>
+            <td class="text-right whitespace-nowrap">
+              {% if log.is_retryable %}
+                <form method="post" action="{% url 'resumes:retry_single_log' log.id %}" class="inline">
+                  {% csrf_token %}
+                  <button type="submit" class="px-3 py-1.5 text-xs font-semibold rounded-md sm-btn-secondary">Retry</button>
+                </form>
+              {% elif log.status == 'PENDING' and batch.dispatch_error %}
+                <span class="text-xs" style="color: var(--sm-text-muted);">Awaiting queue</span>
+              {% else %}
+                <span class="text-xs" style="color: var(--sm-text-muted);">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function batchPoller(url, initialStatus) {
+    return {
+      status: initialStatus,
+      statusDisplay: '{{ batch.get_status_display|escapejs }}',
+      totalFiles: {{ batch.total_files }},
+      pendingFiles: {{ pending_count }},
+      processingFiles: {{ processing_count }},
+      processedFiles: {{ batch.processed_files }},
+      successfulFiles: {{ batch.successful_files }},
+      manualReviewFiles: {{ batch.manual_review_files }},
+      failedFiles: {{ batch.failed_files }},
+      progressPercent: {{ batch.progress_percent }},
+      dispatchError: '{{ batch.dispatch_error|escapejs }}',
+      timer: null,
+      startPolling() {
+        if (this.status === 'PENDING' || this.status === 'PROCESSING') {
+          this.timer = setInterval(async () => {
+            try {
+              const res = await fetch(url);
+              if (!res.ok) return;
+              const data = await res.json();
+              this.status = data.status;
+              this.statusDisplay = data.status_display;
+              this.totalFiles = data.total_files;
+              this.pendingFiles = data.pending_files ?? 0;
+              this.processingFiles = data.processing_files ?? 0;
+              this.processedFiles = data.processed_files;
+              this.successfulFiles = data.successful_files;
+              this.manualReviewFiles = data.manual_review_files;
+              this.failedFiles = data.failed_files;
+              this.progressPercent = data.progress_percent;
+              this.dispatchError = data.dispatch_error || '';
+              if (data.status !== 'PENDING' && data.status !== 'PROCESSING') {
+                clearInterval(this.timer);
+                window.location.reload();
+              }
+            } catch (e) {}
+          }, 1500);
+        }
+      }
+    };
+  }
+</script>
+{% endblock %}

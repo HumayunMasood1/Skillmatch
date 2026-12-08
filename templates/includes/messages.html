@@ -1,0 +1,41 @@
+{% if messages %}
+<div class="space-y-2.5 mb-6" role="status" aria-live="polite">
+  {% for message in messages %}
+    <div x-data="{ open: true }"
+         x-show="open"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100 transform translate-y-0"
+         x-transition:leave-end="opacity-0 transform -translate-y-1"
+         class="sm-alert sm-toast-enter {% if 'error' in message.tags %}sm-alert-error{% elif 'warning' in message.tags %}sm-alert-warning{% elif 'success' in message.tags %}sm-alert-success{% else %}sm-alert-info{% endif %}">
+      <div class="flex items-start gap-2.5 min-w-0">
+        {% if 'error' in message.tags %}
+          <svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--sm-danger);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+        {% elif 'warning' in message.tags %}
+          <svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--sm-warning);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        {% elif 'success' in message.tags %}
+          <svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--sm-success);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        {% else %}
+          <svg class="w-4 h-4 mt-0.5 shrink-0" style="color: var(--sm-info);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        {% endif %}
+        <span class="leading-snug">{{ message }}</span>
+      </div>
+      <button type="button"
+              @click="open = false"
+              aria-label="Dismiss notification"
+              class="p-1 rounded-md opacity-70 hover:opacity-100 transition-opacity cursor-pointer shrink-0">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}

@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+
+{% block title %}My Applications — SkillMatch{% endblock %}
+{% block breadcrumb %}Candidate Portal / My Applications{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="sm-page-header">
+    <div>
+      <h1 class="font-display text-2xl font-bold tracking-tight">My Applications</h1>
+      <p class="text-sm mt-1" style="color: var(--sm-text-muted);">
+        Track your submitted applications, stage progression, and criteria alignment across organizations.
+      </p>
+    </div>
+    <a href="{% url 'vacancies:list' %}" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-primary">
+      Browse Open Vacancies
+    </a>
+  </div>
+
+  <!-- Summary KPI Strip -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="sm-kpi-card">
+      <span class="text-xs font-semibold" style="color: var(--sm-text-muted);">Total Applications</span>
+      <div class="font-display text-2xl font-bold tabular-nums">{{ status_counts.ALL|default:0 }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <span class="text-xs font-semibold" style="color: var(--sm-text-muted);">Active In Pipeline</span>
+      <div class="font-display text-2xl font-bold tabular-nums">{{ active_count|default:0 }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <span class="text-xs font-semibold" style="color: var(--sm-text-muted);">Shortlisted / Hired</span>
+      <div class="font-display text-2xl font-bold tabular-nums" style="color: var(--sm-success);">
+        {{ shortlisted_count|add:hired_count }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Filter & Search Bar -->
+  <div class="sm-card p-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="sm-segmented" role="navigation" aria-label="Filter applications by status">
+      <a href="?status=ALL{% if query %}&q={{ query|urlencode }}{% endif %}"
+         class="sm-segment-btn {% if status_filter == 'ALL' or not status_filter %}is-active{% endif %}">
+        <span>All</span>
+        <span class="font-mono tabular-nums opacity-75">{{ status_counts.ALL|default:0 }}</span>
+      </a>
+      {% for tab in stage_tabs %}
+        <a href="?status={{ tab.val }}{% if query %}&q={{ query|urlencode }}{% endif %}"
+           class="sm-segment-btn {% if status_filter == tab.val %}is-active{% endif %}">
+          <span>{{ tab.label }}</span>
+          <span class="font-mono tabular-nums opacity-75">{{ tab.count }}</span>
+        </a>
+      {% endfor %}
+    </div>
+
+    <form method="get" class="flex flex-wrap items-center gap-2">
+      {% if status_filter and status_filter != 'ALL' %}
+        <input type="hidden" name="status" value="{{ status_filter }}" />
+      {% endif %}
+      <div class="sm-search-wrap">
+        <svg class="sm-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <input type="text" name="q" value="{{ query }}" placeholder="Search role or company..."
+               aria-label="Search applications" class="sm-input sm-search-input text-xs w-56" />
+      </div>
+      <button type="submit" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">Filter</button>
+      {% if query or status_filter and status_filter != 'ALL' %}
+        <a href="{% url 'applications:candidate_list' %}" class="px-2.5 py-2 text-xs font-medium sm-btn-ghost">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- Applications List -->
+  {% if applications %}
+    <div class="space-y-4" x-data="{ openId: null }">
+      {% for item in applications %}
+        {% with app=item.app %}
+          <article class="sm-card p-6 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+              <div class="space-y-1.5 min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  {% include 'includes/status_badge.html' with status=app.status label=app.get_status_display %}
+                  <span class="text-xs font-medium" style="color: var(--sm-text-muted);">
+                    {{ app.company.name }} · {{ app.vacancy.location }} · {{ app.vacancy.get_employment_type_display }}
+                  </span>
+                </div>
+
+                <a href="{% url 'vacancies:detail' app.vacancy_id %}" class="font-display text-lg font-semibold hover:underline block">
+                  {{ app.vacancy.title }}
+                </a>
+
+                <div class="flex flex-wrap items-center gap-3 text-xs tabular-nums" style="color: var(--sm-text-muted);">
+                  <span>Applied {{ app.applied_at|date:"M d, Y" }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Updated {{ app.updated_at|date:"M d, Y" }}</span>
+                  {% if app.vacancy.status == 'CLOSED' %}
+                    <span aria-hidden="true">·</span>
+                    <span>Vacancy Closed</span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-4 shrink-0">
+                <div class="text-right">
+                  {% include 'includes/score_bar.html' with score=app.compatibility_score %}
+                  <div class="text-[11px] mt-0.5" style="color: var(--sm-text-muted);">Criteria Alignment</div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <button type="button"
+                          @click="openId = openId === {{ app.pk }} ? null : {{ app.pk }}"
+                          :aria-expanded="(openId === {{ app.pk }}).toString()"
+                          class="px-3 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+                    <span x-text="openId === {{ app.pk }} ? 'Hide Breakdown' : 'View Breakdown'">View Breakdown</span>
+                  </button>
+
+                  {% if item.can_withdraw %}
+                    <form method="post" action="{% url 'applications:withdraw' app.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="px-3 py-2 text-xs font-semibold rounded-lg sm-btn-ghost"
+                              style="color: var(--sm-danger);">
+                        Withdraw
+                      </button>
+                    </form>
+                  {% else %}
+                    <span class="text-xs font-medium px-2.5 py-2" style="color: var(--sm-text-muted);">Finalized</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <!-- Recruitment Progress Stepper (Read-only, reflects actual application status) -->
+            {% if item.is_terminal_negative %}
+              <div class="pt-3 border-t text-xs flex items-center justify-between gap-2" style="border-color: var(--sm-border); color: var(--sm-text-muted);">
+                <span>
+                  {% if app.status == 'WITHDRAWN' %}
+                    You withdrew this application on {{ app.updated_at|date:"M d, Y" }}.
+                  {% else %}
+                    This application was closed at the {{ app.get_status_display }} stage.
+                  {% endif %}
+                </span>
+              </div>
+            {% else %}
+              <div class="pt-3 border-t" style="border-color: var(--sm-border);">
+                <div class="sm-stepper" aria-label="Application progress stages">
+                  <div class="sm-step {% if item.step_index > 1 %}is-done{% elif item.step_index == 1 %}is-current{% endif %}">
+                    <div class="sm-step-bar"></div>
+                    <span class="sm-step-label">1. New</span>
+                  </div>
+                  <div class="sm-step {% if item.step_index > 2 %}is-done{% elif item.step_index == 2 %}is-current{% endif %}">
+                    <div class="sm-step-bar"></div>
+                    <span class="sm-step-label">2. Under Review</span>
+                  </div>
+                  <div class="sm-step {% if item.step_index > 3 %}is-done{% elif item.step_index == 3 %}is-current{% endif %}">
+                    <div class="sm-step-bar"></div>
+                    <span class="sm-step-label">3. Shortlisted</span>
+                  </div>
+                  <div class="sm-step {% if item.step_index == 4 %}is-current{% endif %}">
+                    <div class="sm-step-bar"></div>
+                    <span class="sm-step-label">4. Hired</span>
+                  </div>
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- Expandable Deterministic Criteria Breakdown (Candidate-Safe Only) -->
+            <div x-show="openId === {{ app.pk }}" x-cloak class="pt-4 border-t grid grid-cols-1 md:grid-cols-2 gap-4 text-xs" style="border-color: var(--sm-border);">
+              <div class="space-y-2.5">
+                <div>
+                  <div class="font-semibold mb-1">Matched Required Skills</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    {% for s in app.matched_skills_json %}
+                      <span class="sm-chip sm-chip-matched">{{ s }}</span>
+                    {% empty %}
+                      <span style="color: var(--sm-text-muted);">None matched</span>
+                    {% endfor %}
+                  </div>
+                </div>
+                <div>
+                  <div class="font-semibold mb-1">Missing Required Skills</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    {% for s in app.missing_skills_json %}
+                      <span class="sm-chip sm-chip-missing">{{ s }}</span>
+                    {% empty %}
+                      <span style="color: var(--sm-success);">None missing</span>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+
+              <div class="space-y-2 leading-relaxed" style="color: var(--sm-text-muted);">
+                {% if app.score_breakdown_json.experience_comparison.status %}
+                  <div><strong style="color: var(--sm-text);">Experience:</strong> {{ app.score_breakdown_json.experience_comparison.status }}</div>
+                {% endif %}
+                {% if app.score_breakdown_json.education_match.status %}
+                  <div><strong style="color: var(--sm-text);">Education:</strong> {{ app.score_breakdown_json.education_match.status }}</div>
+                {% endif %}
+                <div><strong style="color: var(--sm-text);">Explanation:</strong> {{ app.score_breakdown_json.explanation|default:"Evaluated using structured vacancy criteria." }}</div>
+                <div class="text-[11px]">Alignment scores are deterministic criteria evaluations, not hiring probabilities.</div>
+              </div>
+            </div>
+          </article>
+        {% endwith %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="sm-card">
+      {% url 'vacancies:list' as browse_url %}
+      {% include 'includes/empty_state.html' with title="No applications found" description="Explore published job openings and apply to start tracking your recruitment progress." action_url=browse_url action_label="Explore Vacancies" %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

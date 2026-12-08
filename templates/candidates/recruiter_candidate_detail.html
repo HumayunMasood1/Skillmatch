@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ profile.full_name|default:"Candidate" }} — SkillMatch{% endblock %}
+{% block breadcrumb %}Talent Pool / {{ profile.full_name|default:"Candidate" }}{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6">
+  <!-- Candidate Header -->
+  <div class="sm-page-header">
+    <div class="flex items-start gap-3.5">
+      <span class="sm-avatar-initials w-11 h-11 text-base" aria-hidden="true">
+        {{ profile.full_name|default:"U"|slice:":1"|upper }}
+      </span>
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <h1 class="font-display text-2xl font-bold tracking-tight">{{ profile.full_name|default:"Unnamed Candidate" }}</h1>
+          {% if pool_entry.effective_needs_manual_review %}
+            {% include 'includes/status_badge.html' with status="MANUAL_REVIEW" label="Manual Review" %}
+          {% else %}
+            {% include 'includes/status_badge.html' with status="VERIFIED" label="Verified" %}
+          {% endif %}
+        </div>
+        <p class="text-xs" style="color: var(--sm-text-muted);">
+          {{ profile.email|default:"No email extracted" }} · {{ profile.phone|default:"No phone" }} · Source: {{ pool_entry.get_source_display }}
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <a href="{% url 'candidates:talent_pool' %}" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+        Back to Talent Pool
+      </a>
+      {% if profile.resume_file %}
+        <a href="{% url 'candidates:download_resume' profile.pk %}" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-primary">
+          Download Resume PDF
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Extracted Profile & Parsed Sections -->
+    <div class="lg:col-span-7 sm-card p-6 space-y-6">
+      <div>
+        <h2 class="font-display text-base font-semibold mb-3">Extracted Candidate Information</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div class="p-3.5 rounded-lg sm-surface-alt">
+            <div class="font-semibold" style="color: var(--sm-text-muted);">Effective Experience</div>
+            <div class="font-display text-base font-bold tabular-nums mt-0.5">
+              {% if pool_entry.effective_years_experience is not None %}
+                {{ pool_entry.effective_years_experience }} year(s)
+              {% else %}
+                <span class="text-xs font-medium" style="color: var(--sm-warning);">Not extracted — review needed</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="p-3.5 rounded-lg sm-surface-alt">
+            <div class="font-semibold" style="color: var(--sm-text-muted);">Effective Education</div>
+            <div class="font-display text-base font-bold mt-0.5">
+              {{ pool_entry.effective_education_display|default:"Not extracted — review needed" }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-xs font-semibold mb-2">Extracted / Company-Verified Skills</h3>
+        <div class="flex flex-wrap gap-1.5">
+          {% for s in skills %}
+            <span class="sm-chip {% if s.source == 'RECRUITER_VERIFIED' %}sm-chip-matched{% endif %}">{{ s.skill.name }}</span>
+          {% empty %}
+            <span class="text-xs" style="color: var(--sm-text-muted);">No skills extracted</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if profile.review_flags %}
+        <div class="sm-alert sm-alert-warning text-xs">
+          <div>
+            <span class="font-semibold">Parser Review Flags:</span>
+            <span class="ml-1">{{ profile.review_flags|join:", " }}</span>
+          </div>
+        </div>
+      {% endif %}
+
+      {% if profile.experience_summary %}
+        <div class="pt-4 border-t" style="border-color: var(--sm-border);">
+          <h3 class="text-xs font-semibold mb-1.5">Experience Summary</h3>
+          <p class="text-xs leading-relaxed whitespace-pre-line" style="color: var(--sm-text-muted);">{{ profile.experience_summary }}</p>
+        </div>
+      {% endif %}
+
+      {% if profile.education_summary %}
+        <div class="pt-4 border-t" style="border-color: var(--sm-border);">
+          <h3 class="text-xs font-semibold mb-1.5">Education Summary</h3>
+          <p class="text-xs leading-relaxed whitespace-pre-line" style="color: var(--sm-text-muted);">{{ profile.education_summary }}</p>
+        </div>
+      {% endif %}
+
+      {% if profile.projects_summary %}
+        <div class="pt-4 border-t" style="border-color: var(--sm-border);">
+          <h3 class="text-xs font-semibold mb-1.5">Projects</h3>
+          <p class="text-xs leading-relaxed whitespace-pre-line" style="color: var(--sm-text-muted);">{{ profile.projects_summary }}</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Right Column: Company-Private Review Form & Vacancy Assignment -->
+    <div class="lg:col-span-5 space-y-6">
+      <form method="post" class="sm-card p-6 space-y-4">
+        {% csrf_token %}
+        <div class="flex items-start justify-between gap-2 pb-3 border-b" style="border-color: var(--sm-border);">
+          <div>
+            <h2 class="font-display text-base font-semibold">Manual Review &amp; Private Notes</h2>
+            <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">
+              Isolated to {{ pool_entry.company.name }} only. Saving recalculates company match scores.
+            </p>
+          </div>
+          <span class="sm-badge sm-badge-primary shrink-0">Company Private</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1" for="verified_years_experience">Verified Experience (yrs)</label>
+            <input class="sm-input tabular-nums text-xs" type="number" step="0.5" min="0" max="60"
+                   name="verified_years_experience" id="verified_years_experience"
+                   value="{{ pool_entry.effective_years_experience|default:'' }}" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1" for="verified_education_level">Verified Education</label>
+            <select name="verified_education_level" id="verified_education_level" class="sm-input text-xs">
+              <option value="">Not specified</option>
+              {% for val, label in education_choices %}
+                {% if val > 0 %}
+                  <option value="{{ val }}" {% if pool_entry.effective_education_level == val %}selected{% endif %}>{{ label }}</option>
+                {% endif %}
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1" for="verified_skills_csv">Company-Verified Skills (comma-separated)</label>
+          <input class="sm-input text-xs" type="text" name="verified_skills_csv" id="verified_skills_csv" value="{{ skills_csv }}" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1" for="recruiter_rating">Internal Rating (1–5)</label>
+          <input class="sm-input tabular-nums text-xs" type="number" min="1" max="5" name="recruiter_rating" id="recruiter_rating"
+                 value="{{ pool_entry.recruiter_rating|default:'' }}" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1" for="internal_notes">Internal Notes</label>
+          <textarea class="sm-input text-xs" name="internal_notes" id="internal_notes" rows="3">{{ pool_entry.internal_notes }}</textarea>
+        </div>
+
+        {% if pool_entry.effective_needs_manual_review %}
+          <label class="flex items-center gap-2 text-xs cursor-pointer font-medium">
+            <input type="checkbox" name="mark_reviewed" />
+            <span>Mark manual review flags as verified by human reviewer</span>
+          </label>
+        {% endif %}
+
+        <button type="submit" class="w-full px-4 py-2.5 text-xs font-semibold rounded-lg sm-btn-primary">
+          Save Review &amp; Recalculate Scores
+        </button>
+      </form>
+
+      <div class="sm-card p-6 space-y-4">
+        <h2 class="font-display text-base font-semibold">Company Applications &amp; Vacancy Assignment</h2>
+
+        {% if assignable_vacancies %}
+          <form method="post" action="{% url 'candidates:assign_vacancy' pool_entry.pk %}" class="pb-4 border-b flex flex-wrap items-center gap-2" style="border-color: var(--sm-border);">
+            {% csrf_token %}
+            <select name="vacancy_id" class="sm-input text-xs flex-1 min-w-0" aria-label="Select company vacancy">
+              <option value="">Select company vacancy...</option>
+              {% for vac in assignable_vacancies %}
+                <option value="{{ vac.pk }}">
+                  {{ vac.title }} ({{ vac.get_status_display }}){% if vac.pk in assigned_vacancy_ids %} — Assigned{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary whitespace-nowrap">
+              Assign to Vacancy
+            </button>
+          </form>
+        {% endif %}
+
+        <div class="divide-y" style="border-color: var(--sm-border);">
+          {% for app in applications %}
+            <div class="py-3 flex items-center justify-between gap-3 text-xs">
+              <div class="min-w-0">
+                <a href="{% url 'vacancies:rankings' app.vacancy_id %}" class="font-semibold hover:underline truncate block">
+                  {{ app.vacancy.title }}
+                </a>
+                <div class="mt-1">
+                  {% include 'includes/status_badge.html' with status=app.status label=app.get_status_display %}
+                </div>
+              </div>
+              {% include 'includes/score_bar.html' with score=app.compatibility_score compact=True %}
+            </div>
+          {% empty %}
+            <p class="text-xs py-2" style="color: var(--sm-text-muted);">No vacancy applications yet for this candidate.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

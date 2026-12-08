@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}Audit Logs — SkillMatch{% endblock %}
+{% block breadcrumb %}Compliance / Audit Logs{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6">
+  <div class="sm-page-header">
+    <div>
+      <h1 class="font-display text-2xl font-bold tracking-tight">Company Audit Logs</h1>
+      <p class="text-sm mt-1 max-w-2xl" style="color: var(--sm-text-muted);">
+        Tracks profile access, resume downloads, shortlisting, vacancy publications, consent changes, and deletion requests without storing unnecessary PII.
+      </p>
+    </div>
+    <div class="text-xs font-mono tabular-nums px-3 py-2 rounded-lg border" style="background-color: var(--sm-surface); border-color: var(--sm-border); color: var(--sm-text-muted);">
+      {{ total_logs }} recorded event{{ total_logs|pluralize }}
+    </div>
+  </div>
+
+  <!-- Filter & Search Bar -->
+  <form method="get" class="sm-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div class="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+      <div class="sm-search-wrap w-full sm:w-64">
+        <svg class="sm-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <input type="text" name="q" value="{{ query }}" placeholder="Search actor, target type, or ID..." class="sm-input sm-search-input text-xs" />
+      </div>
+
+      <select name="action" class="sm-input text-xs w-64" aria-label="Filter by audit event type">
+        <option value="">All Actions</option>
+        {% for val, label in action_choices %}
+          <option value="{{ val }}" {% if action_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="submit" class="px-3.5 py-2 font-semibold rounded-lg sm-btn-secondary">Filter</button>
+      {% if action_filter or query %}
+        <a href="{% url 'audit:list' %}" class="px-2.5 py-2 font-medium sm-btn-ghost">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <div class="sm-card overflow-hidden">
+    {% if logs %}
+      <div class="sm-table-wrap">
+        <table class="sm-table">
+          <thead>
+            <tr>
+              <th>Timestamp (UTC)</th>
+              <th>Event</th>
+              <th>Actor</th>
+              <th>Target</th>
+              <th>Metadata</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+            <tr>
+              <td class="font-mono text-xs tabular-nums whitespace-nowrap" style="color: var(--sm-text-muted);">
+                {{ log.created_at|date:"Y-m-d H:i:s" }}
+              </td>
+              <td>
+                {% if log.action == 'DELETION_REQUESTED' or log.action == 'RETENTION_PURGE' %}
+                  <span class="sm-badge sm-badge-warning">{{ log.get_action_display }}</span>
+                {% elif log.action == 'CANDIDATE_SHORTLISTED' or log.action == 'VACANCY_PUBLISHED' or log.action == 'CANDIDATE_ASSIGNED' %}
+                  <span class="sm-badge sm-badge-success">{{ log.get_action_display }}</span>
+                {% elif log.action == 'BULK_UPLOAD_STARTED' or log.action == 'APPLICATION_STATUS_CHANGED' %}
+                  <span class="sm-badge sm-badge-primary">{{ log.get_action_display }}</span>
+                {% else %}
+                  <span class="sm-badge sm-badge-neutral">{{ log.get_action_display }}</span>
+                {% endif %}
+              </td>
+              <td class="text-xs font-medium">{{ log.actor.full_name|default:"System" }}</td>
+              <td class="font-mono text-xs whitespace-nowrap">{{ log.target_type }}:{{ log.target_id }}</td>
+              <td class="font-mono text-xs max-w-sm" style="color: var(--sm-text-muted);">
+                {% if log.metadata_json %}
+                  <div class="flex flex-wrap gap-1.5">
+                    {% for k, v in log.metadata_json.items %}
+                      <span class="sm-chip font-mono">{{ k }}: {{ v }}</span>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <span>—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include 'includes/pagination.html' with page_obj=page_obj q=query action=action_filter %}
+    {% else %}
+      {% include 'includes/empty_state.html' with title="No audit events match this filter" description="Compliance events appear automatically as recruiters access profiles, update stages, or run bulk uploads." %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

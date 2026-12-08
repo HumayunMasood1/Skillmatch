@@ -1,0 +1,308 @@
+<div class="space-y-6">
+  <div class="sm-page-header">
+    <div>
+      <h1 class="font-display text-2xl font-bold tracking-tight">
+        {% if is_recruiter_view %}Company Vacancies{% else %}Published Job Vacancies{% endif %}
+      </h1>
+      <p class="text-sm mt-1" style="color: var(--sm-text-muted);">
+        {% if is_recruiter_view %}
+          Manage open roles, skill criteria, publication status, and ranked candidate pipelines.
+        {% else %}
+          Explore published opportunities across organizations with transparent criteria alignment.
+        {% endif %}
+      </p>
+    </div>
+
+    {% if is_recruiter_view %}
+      <a href="{% url 'vacancies:create' %}" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-primary whitespace-nowrap">
+        Create Vacancy
+      </a>
+    {% else %}
+      <div class="text-xs font-mono tabular-nums" style="color: var(--sm-text-muted);">
+        {{ total_matching }} open role{{ total_matching|pluralize }}
+      </div>
+    {% endif %}
+  </div>
+
+  {% if is_recruiter_view %}
+    <!-- Recruiter Filter & Search Toolbar -->
+    <div class="sm-card p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="sm-segmented" role="navigation" aria-label="Filter vacancies by status">
+        <a href="?status=ALL{% if query %}&q={{ query|urlencode }}{% endif %}"
+           class="sm-segment-btn {% if status_filter == 'ALL' or not status_filter %}is-active{% endif %}">
+          <span>All</span>
+          <span class="font-mono tabular-nums opacity-75">{{ status_counts.ALL|default:0 }}</span>
+        </a>
+        <a href="?status=PUBLISHED{% if query %}&q={{ query|urlencode }}{% endif %}"
+           class="sm-segment-btn {% if status_filter == 'PUBLISHED' %}is-active{% endif %}">
+          <span>Published</span>
+          <span class="font-mono tabular-nums opacity-75">{{ status_counts.PUBLISHED|default:0 }}</span>
+        </a>
+        <a href="?status=DRAFT{% if query %}&q={{ query|urlencode }}{% endif %}"
+           class="sm-segment-btn {% if status_filter == 'DRAFT' %}is-active{% endif %}">
+          <span>Draft</span>
+          <span class="font-mono tabular-nums opacity-75">{{ status_counts.DRAFT|default:0 }}</span>
+        </a>
+        <a href="?status=CLOSED{% if query %}&q={{ query|urlencode }}{% endif %}"
+           class="sm-segment-btn {% if status_filter == 'CLOSED' %}is-active{% endif %}">
+          <span>Closed</span>
+          <span class="font-mono tabular-nums opacity-75">{{ status_counts.CLOSED|default:0 }}</span>
+        </a>
+      </div>
+
+      <form method="get" class="flex flex-wrap items-center gap-2">
+        {% if status_filter and status_filter != 'ALL' %}
+          <input type="hidden" name="status" value="{{ status_filter }}" />
+        {% endif %}
+        <div class="sm-search-wrap">
+          <svg class="sm-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input type="text" name="q" value="{{ query }}" placeholder="Search title, department, location..." class="sm-input sm-search-input text-xs w-64" />
+        </div>
+        <button type="submit" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">Search</button>
+        {% if query or status_filter and status_filter != 'ALL' %}
+          <a href="{% url 'vacancies:list' %}" class="px-2.5 py-2 text-xs font-medium sm-btn-ghost">Reset</a>
+        {% endif %}
+      </form>
+    </div>
+
+    <div class="sm-card overflow-hidden">
+      {% if vacancies %}
+        <div class="sm-table-wrap">
+          <table class="sm-table">
+            <thead>
+              <tr>
+                <th>Vacancy</th>
+                <th>Status</th>
+                <th>Required Skills</th>
+                <th class="text-right">Applicants</th>
+                <th>Updated</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for v in vacancies %}
+              <tr>
+                <td>
+                  <a href="{% url 'vacancies:detail' v.pk %}" class="font-semibold hover:underline block">
+                    {{ v.title }}
+                  </a>
+                  <div class="text-xs mt-0.5" style="color: var(--sm-text-muted);">
+                    {{ v.department|default:"General" }} · {{ v.location }} · {{ v.get_employment_type_display }}
+                  </div>
+                </td>
+                <td>
+                  {% include 'includes/status_badge.html' with status=v.status label=v.get_status_display %}
+                </td>
+                <td>
+                  <div class="flex flex-wrap items-center gap-1 max-w-xs">
+                    {% for skill_name in v.required_skills_list|slice:":4" %}
+                      <span class="sm-chip">{{ skill_name }}</span>
+                    {% empty %}
+                      <span class="text-xs" style="color: var(--sm-warning);">None set</span>
+                    {% endfor %}
+                    {% if v.required_skills_list|length > 4 %}
+                      <span class="text-xs font-mono tabular-nums" style="color: var(--sm-text-muted);">
+                        +{{ v.required_skills_list|length|add:"-4" }}
+                      </span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td class="text-right font-mono font-semibold tabular-nums">
+                  {{ v.app_count }}
+                </td>
+                <td class="text-xs tabular-nums whitespace-nowrap" style="color: var(--sm-text-muted);">
+                  {{ v.updated_at|date:"M d, Y" }}
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <a href="{% url 'vacancies:rankings' v.pk %}" class="px-2.5 py-1.5 text-xs font-semibold rounded-md sm-btn-secondary">
+                      Rankings
+                    </a>
+                    <a href="{% url 'vacancies:edit' v.pk %}" class="px-2.5 py-1.5 text-xs font-semibold rounded-md sm-btn-ghost">
+                      Edit
+                    </a>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include 'includes/pagination.html' with page_obj=page_obj q=query status=status_filter %}
+      {% else %}
+        {% url 'vacancies:create' as create_vac_url %}
+        {% include 'includes/empty_state.html' with title="No matching vacancies" description="Create a vacancy or adjust your status and keyword filters." action_url=create_vac_url action_label="Create Vacancy" %}
+      {% endif %}
+    </div>
+  {% else %}
+    <!-- Candidate Job Discovery Search & Filter Bar -->
+    <form method="get" class="sm-card p-5 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div class="md:col-span-5 sm-search-wrap">
+          <svg class="sm-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input type="text" name="q" value="{{ query }}" placeholder="Role title, company, or keyword..."
+                 aria-label="Search vacancies" class="sm-input sm-search-input text-xs" />
+        </div>
+        <div class="md:col-span-3">
+          <input type="text" name="skill" value="{{ skill }}" placeholder="Skill (e.g. Python, SQL)"
+                 aria-label="Filter by skill" class="sm-input text-xs" />
+        </div>
+        <div class="md:col-span-2">
+          <input type="text" name="location" value="{{ location }}" placeholder="Location / Remote"
+                 aria-label="Filter by location" class="sm-input text-xs" />
+        </div>
+        <div class="md:col-span-2 flex items-center gap-2">
+          <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-primary flex-1">
+            Search
+          </button>
+          {% if has_active_filters %}
+            <a href="{% url 'vacancies:list' %}" class="px-2.5 py-2 text-xs font-semibold rounded-lg sm-btn-ghost">
+              Reset
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1 border-t" style="border-color: var(--sm-border);">
+        <div>
+          <label class="block text-[11px] font-semibold mb-1" style="color: var(--sm-text-muted);" for="filter_emp">Employment Type</label>
+          <select name="employment_type" id="filter_emp" class="sm-input text-xs">
+            <option value="ALL">All Types</option>
+            {% for val, label in employment_choices %}
+              <option value="{{ val }}" {% if employment_type == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold mb-1" style="color: var(--sm-text-muted);" for="filter_exp">Max Required Experience</label>
+          <select name="experience" id="filter_exp" class="sm-input text-xs">
+            <option value="">Any Experience</option>
+            <option value="0" {% if experience == '0' %}selected{% endif %}>Entry (0 years)</option>
+            <option value="2" {% if experience == '2' %}selected{% endif %}>Up to 2 years</option>
+            <option value="5" {% if experience == '5' %}selected{% endif %}>Up to 5 years</option>
+            <option value="8" {% if experience == '8' %}selected{% endif %}>Up to 8 years</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold mb-1" style="color: var(--sm-text-muted);" for="filter_edu">Max Education Requirement</label>
+          <select name="education" id="filter_edu" class="sm-input text-xs">
+            <option value="">Any Education</option>
+            {% for val, label in education_choices %}
+              <option value="{{ val }}" {% if education == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold mb-1" style="color: var(--sm-text-muted);" for="filter_sort">Sort Order</label>
+          <select name="sort" id="filter_sort" class="sm-input text-xs">
+            <option value="newest" {% if sort != 'match' %}selected{% endif %}>Newest Published</option>
+            {% if is_candidate_user %}
+              <option value="match" {% if sort == 'match' %}selected{% endif %}>Highest Criteria Alignment</option>
+            {% endif %}
+          </select>
+        </div>
+      </div>
+    </form>
+
+    <!-- Published Vacancies Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {% for item in vacancy_items %}
+        <article class="sm-card sm-card-interactive p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-2 text-xs" style="color: var(--sm-text-muted);">
+                  <span class="font-semibold" style="color: var(--sm-text);">{{ item.vacancy.company.name }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ item.vacancy.location }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ item.vacancy.get_employment_type_display }}</span>
+                </div>
+                <a href="{% url 'vacancies:detail' item.vacancy.pk %}" class="font-display text-lg font-semibold hover:underline block">
+                  {{ item.vacancy.title }}
+                </a>
+              </div>
+
+              {% if item.already_applied %}
+                {% include 'includes/status_badge.html' with status='SHORTLISTED' label='Applied' %}
+              {% endif %}
+            </div>
+
+            <p class="text-xs leading-relaxed line-clamp-2" style="color: var(--sm-text-muted);">
+              {{ item.vacancy.description }}
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3 text-xs tabular-nums" style="color: var(--sm-text-muted);">
+              <span>{{ item.vacancy.min_experience_years }}+ yrs exp</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ item.vacancy.get_required_education_level_display }}</span>
+              {% if item.vacancy.published_at %}
+                <span aria-hidden="true">·</span>
+                <span>Posted {{ item.vacancy.published_at|date:"M d, Y" }}</span>
+              {% endif %}
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              {% for skill_name in item.vacancy.required_skills_list|slice:":5" %}
+                {% if item.match and skill_name in item.match.matched_skills %}
+                  <span class="sm-chip sm-chip-matched">{{ skill_name }}</span>
+                {% else %}
+                  <span class="sm-chip">{{ skill_name }}</span>
+                {% endif %}
+              {% endfor %}
+              {% if item.vacancy.required_skills_list|length > 5 %}
+                <span class="text-xs font-mono tabular-nums self-center" style="color: var(--sm-text-muted);">
+                  +{{ item.vacancy.required_skills_list|length|add:"-5" }} more
+                </span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="pt-4 border-t flex flex-wrap items-center justify-between gap-3" style="border-color: var(--sm-border);">
+            {% if item.match %}
+              <div class="flex items-center gap-3 min-w-0">
+                {% include 'includes/score_bar.html' with score=item.match.overall_score compact=True %}
+                <span class="text-xs tabular-nums whitespace-nowrap" style="color: var(--sm-text-muted);">
+                  ({{ item.matched_req_count }}/{{ item.total_req }} skills)
+                </span>
+              </div>
+            {% else %}
+              <div class="text-xs" style="color: var(--sm-text-muted);">Sign in as candidate for alignment score</div>
+            {% endif %}
+
+            <div class="flex items-center gap-2 shrink-0">
+              <a href="{% url 'vacancies:detail' item.vacancy.pk %}" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+                View Role
+              </a>
+              {% if is_candidate_user and not item.already_applied %}
+                <form method="post" action="{% url 'applications:apply' item.vacancy.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-primary">
+                    Apply
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% empty %}
+        <div class="sm-card lg:col-span-2">
+          {% include 'includes/empty_state.html' with title="No published vacancies match your filters" description="Broaden your search keywords, skill, location, or experience filters to see more open roles." %}
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+      <div class="sm-card overflow-hidden">
+        {% include 'includes/pagination.html' with page_obj=page_obj q=query employment_type=employment_type location=location experience=experience education=education skill=skill sort=sort %}
+      </div>
+    {% endif %}
+  {% endif %}
+</div>

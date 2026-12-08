@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+
+{% block title %}Rankings: {{ vacancy.title }} — SkillMatch{% endblock %}
+{% block breadcrumb %}Vacancies / {{ vacancy.title }} / Candidate Rankings{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6" x-data="{ selectedCount: 0 }">
+  <!-- Page Header -->
+  <div class="sm-page-header">
+    <div>
+      <div class="flex flex-wrap items-center gap-2 mb-1.5">
+        {% include 'includes/status_badge.html' with status=vacancy.status label=vacancy.get_status_display %}
+        <span class="text-xs font-medium" style="color: var(--sm-text-muted);">
+          {{ vacancy.department|default:"General" }} · {{ vacancy.location }}
+        </span>
+      </div>
+      <h1 class="font-display text-2xl font-bold tracking-tight">Candidate Rankings — {{ vacancy.title }}</h1>
+      <p class="text-xs mt-1 max-w-3xl" style="color: var(--sm-text-muted);">
+        Compatibility alignment scores measure structured skill, experience, and education fit—never hiring probability. Human verification is required.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <a href="{% url 'vacancies:detail' vacancy.pk %}" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+        Back to Vacancy
+      </a>
+      <a href="{% url 'resumes:bulk_upload' %}?vacancy={{ vacancy.pk }}" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-primary">
+        Bulk Upload PDFs
+      </a>
+    </div>
+  </div>
+
+  <!-- Summary Strip -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Total Ranked Applicants</div>
+      <div class="font-display text-xl font-bold tabular-nums">{{ total_apps_count }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Shortlisted Candidates</div>
+      <div class="font-display text-xl font-bold tabular-nums" style="color: var(--sm-success);">{{ shortlisted_count }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Manual Review Required</div>
+      <div class="font-display text-xl font-bold tabular-nums" style="color: var(--sm-warning);">{{ manual_review_count }}</div>
+    </div>
+  </div>
+
+  <!-- Filter & Compare Toolbar -->
+  <div class="sm-card p-4 flex flex-wrap items-center justify-between gap-4">
+    <form method="get" class="flex flex-wrap items-center gap-3 text-xs">
+      <select name="status" class="sm-input w-44 text-xs">
+        <option value="ALL">All Pipeline Stages</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <label class="inline-flex items-center gap-2 cursor-pointer font-medium">
+        <input type="checkbox" name="review" value="1" {% if review_filter == '1' %}checked{% endif %} />
+        <span>Manual Review Required Only</span>
+      </label>
+      <button type="submit" class="px-3.5 py-2 font-semibold rounded-lg sm-btn-secondary">Apply Filter</button>
+      {% if status_filter != 'ALL' or review_filter == '1' %}
+        <a href="{% url 'vacancies:rankings' vacancy.pk %}" class="px-2.5 py-2 font-medium sm-btn-ghost">Reset</a>
+      {% endif %}
+    </form>
+
+    <div class="flex items-center gap-3">
+      <span class="text-xs" style="color: var(--sm-text-muted);">Select 2–4 candidates to compare</span>
+      <button type="submit"
+              form="compare-form"
+              :disabled="selectedCount < 2 || selectedCount > 4"
+              class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-primary disabled:opacity-40 whitespace-nowrap">
+        Compare Selected (<span class="tabular-nums" x-text="selectedCount"></span>)
+      </button>
+    </div>
+  </div>
+
+  <!-- Separate Compare Form referenced via HTML5 form="compare-form" to avoid nested forms -->
+  <form id="compare-form" method="get" action="{% url 'vacancies:compare' vacancy.pk %}"></form>
+
+  <!-- Candidate Rankings List -->
+  <div class="space-y-3">
+    {% if applications %}
+      {% for app in applications %}
+        <article class="sm-card overflow-hidden" x-data="{ showBreakdown: false }">
+          <div class="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <!-- Left: Compare checkbox, rank, candidate identity & review indicator -->
+            <div class="flex items-start gap-3.5 min-w-0 flex-1">
+              <div class="pt-1 flex items-center gap-2.5 shrink-0">
+                <input type="checkbox"
+                       form="compare-form"
+                       name="app_id"
+                       value="{{ app.pk }}"
+                       aria-label="Select {{ app.candidate_profile.full_name|default:'candidate' }} for comparison"
+                       @change="selectedCount = document.querySelectorAll('input[form=compare-form]:checked').length" />
+                <span class="font-mono text-xs font-semibold tabular-nums w-6 text-center" style="color: var(--sm-text-muted);">
+                  #{{ forloop.counter }}
+                </span>
+              </div>
+
+              <span class="sm-avatar-initials mt-0.5" aria-hidden="true">
+                {{ app.candidate_profile.full_name|default:"U"|slice:":1"|upper }}
+              </span>
+
+              <div class="min-w-0 flex-1 space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  {% if app.talent_pool_entry %}
+                    <a href="{% url 'candidates:recruiter_detail' app.talent_pool_entry.pk %}" class="font-display text-base font-semibold hover:underline">
+                      {{ app.candidate_profile.full_name|default:"Unnamed Candidate" }}
+                    </a>
+                  {% else %}
+                    <span class="font-display text-base font-semibold">
+                      {{ app.candidate_profile.full_name|default:"Unnamed Candidate" }}
+                    </span>
+                  {% endif %}
+                  {% include 'includes/status_badge.html' with status=app.status label=app.get_status_display %}
+                  {% if app.needs_manual_review %}
+                    {% include 'includes/status_badge.html' with status="MANUAL_REVIEW" label="Manual Review Required" %}
+                  {% endif %}
+                </div>
+
+                <!-- Experience & Education Metadata -->
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style="color: var(--sm-text-muted);">
+                  <span>{{ app.score_breakdown_json.experience_comparison.status|default:"Experience not verified" }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ app.score_breakdown_json.education_match.status|default:"Education not verified" }}</span>
+                  {% if app.talent_pool_entry %}
+                    <span aria-hidden="true">·</span>
+                    <a href="{% url 'candidates:recruiter_detail' app.talent_pool_entry.pk %}" class="font-semibold hover:underline" style="color: var(--sm-primary);">
+                      Verify / Inspect Profile
+                    </a>
+                  {% endif %}
+                </div>
+
+                <!-- Matched & Missing Skills -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                  {% for skill_name in app.matched_skills_json %}
+                    <span class="sm-chip sm-chip-matched">{{ skill_name }}</span>
+                  {% endfor %}
+                  {% for skill_name in app.missing_skills_json %}
+                    <span class="sm-chip sm-chip-missing">Missing: {{ skill_name }}</span>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Visual Alignment Score + Stage Update Form -->
+            <div class="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-4 pt-3 lg:pt-0 border-t lg:border-t-0 shrink-0"
+                 style="border-color: var(--sm-border);">
+              <div class="text-left lg:text-right">
+                <div class="text-[11px] font-medium mb-1" style="color: var(--sm-text-muted);">Criteria Alignment</div>
+                {% include 'includes/score_bar.html' with score=app.compatibility_score %}
+              </div>
+
+              <button type="button"
+                      @click="showBreakdown = !showBreakdown"
+                      :aria-expanded="showBreakdown.toString()"
+                      class="px-3 py-1.5 text-xs font-semibold rounded-lg sm-btn-ghost">
+                <span x-text="showBreakdown ? 'Hide Breakdown' : 'Breakdown'"></span>
+              </button>
+
+              {% if app.status == 'WITHDRAWN' %}
+                <span class="sm-badge sm-badge-neutral">Withdrawn by candidate</span>
+              {% else %}
+                <form method="post" action="{% url 'applications:update_status' app.pk %}" class="inline-flex items-center gap-1.5">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                  <select name="status" class="sm-input text-xs w-36 py-1.5" aria-label="Pipeline stage for {{ app.candidate_profile.full_name|default:'candidate' }}">
+                    {% for val, label in status_choices %}
+                      {% if val != 'WITHDRAWN' %}
+                        <option value="{{ val }}" {% if app.status == val %}selected{% endif %}>{{ label }}</option>
+                      {% endif %}
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="px-3 py-1.5 text-xs font-semibold rounded-lg sm-btn-secondary">
+                    Save
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Expandable Deterministic Score Breakdown Drawer -->
+          <div x-show="showBreakdown"
+               x-cloak
+               x-transition:enter="transition ease-out duration-150"
+               x-transition:enter-start="opacity-0 -translate-y-1"
+               x-transition:enter-end="opacity-100 translate-y-0"
+               class="px-5 py-4 border-t text-xs space-y-3"
+               style="background-color: var(--sm-surface-hover); border-color: var(--sm-border);">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3 rounded-lg border" style="background-color: var(--sm-surface); border-color: var(--sm-border);">
+                <div style="color: var(--sm-text-muted);">Required Skills</div>
+                <div class="font-mono text-sm font-bold tabular-nums mt-0.5">
+                  {{ app.score_breakdown_json.criterion_scores.required_skills|default:"0" }}%
+                </div>
+              </div>
+              <div class="p-3 rounded-lg border" style="background-color: var(--sm-surface); border-color: var(--sm-border);">
+                <div style="color: var(--sm-text-muted);">Experience Fit</div>
+                <div class="font-mono text-sm font-bold tabular-nums mt-0.5">
+                  {{ app.score_breakdown_json.criterion_scores.experience|default:"0" }}%
+                </div>
+              </div>
+              <div class="p-3 rounded-lg border" style="background-color: var(--sm-surface); border-color: var(--sm-border);">
+                <div style="color: var(--sm-text-muted);">Education Fit</div>
+                <div class="font-mono text-sm font-bold tabular-nums mt-0.5">
+                  {{ app.score_breakdown_json.criterion_scores.education|default:"0" }}%
+                </div>
+              </div>
+              <div class="p-3 rounded-lg border" style="background-color: var(--sm-surface); border-color: var(--sm-border);">
+                <div style="color: var(--sm-text-muted);">Preferred Skills</div>
+                <div class="font-mono text-sm font-bold tabular-nums mt-0.5">
+                  {{ app.score_breakdown_json.criterion_scores.preferred_skills|default:"0" }}%
+                </div>
+              </div>
+            </div>
+            {% if app.score_breakdown_json.explanation %}
+              <p class="leading-relaxed" style="color: var(--sm-text-muted);">
+                <strong style="color: var(--sm-text);">Summary:</strong> {{ app.score_breakdown_json.explanation }}
+              </p>
+            {% endif %}
+            {% if app.score_breakdown_json.manual_review_flags %}
+              <p style="color: var(--sm-warning);">
+                <strong class="font-semibold">Review Flags:</strong> {{ app.score_breakdown_json.manual_review_flags|join:", " }}
+              </p>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    {% else %}
+      <div class="sm-card">
+        {% url 'resumes:bulk_upload' as upload_url %}
+        {% include 'includes/empty_state.html' with title="No ranked applications match this filter" description="Upload resumes directly to this vacancy or adjust the status and manual-review filters." action_url=upload_url action_label="Bulk Upload Resumes" %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

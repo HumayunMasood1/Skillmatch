@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block title %}Vacancies — SkillMatch{% endblock %}
+{% block breadcrumb %}Vacancies{% endblock %}
+
+{% block workspace_content %}
+  {% include 'vacancies/_list_body.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-6 py-12">
+  {% include 'vacancies/_list_body.html' %}
+</div>
+{% endblock %}

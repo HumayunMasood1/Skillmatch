@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}Company Workspace — {{ company.name }} | SkillMatch{% endblock %}
+{% block breadcrumb %}Workspace / {{ company.name }}{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6">
+  <div class="sm-page-header">
+    <div>
+      <div class="flex flex-wrap items-center gap-2 mb-1.5">
+        <span class="sm-badge sm-badge-primary">{% if is_hr_admin %}HR Administrator{% else %}Recruiter Access{% endif %}</span>
+        {% if company.industry %}
+          <span class="text-xs font-medium" style="color: var(--sm-text-muted);">{{ company.industry }}</span>
+        {% endif %}
+      </div>
+      <h1 class="font-display text-2xl font-bold tracking-tight">{{ company.name }} Workspace</h1>
+      <p class="text-sm mt-1" style="color: var(--sm-text-muted);">
+        Manage organization profile, multi-tenant workspace isolation, and authorized recruiter seats.
+      </p>
+    </div>
+    <a href="{% url 'audit:list' %}" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-secondary whitespace-nowrap">
+      View Audit Logs
+    </a>
+  </div>
+
+  <!-- Workspace Summary Metrics -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Authorized Members</div>
+      <div class="font-display text-xl font-bold tabular-nums">{{ workspace_stats.member_count }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Company Vacancies</div>
+      <div class="font-display text-xl font-bold tabular-nums">{{ workspace_stats.vacancy_count }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Talent Pool Records</div>
+      <div class="font-display text-xl font-bold tabular-nums">{{ workspace_stats.talent_pool_count }}</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Applications</div>
+      <div class="font-display text-xl font-bold tabular-nums">{{ workspace_stats.application_count }}</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Organization Profile Form -->
+    <div class="lg:col-span-6 sm-card p-6 space-y-5">
+      <div class="pb-3 border-b" style="border-color: var(--sm-border);">
+        <h2 class="font-display text-base font-semibold">Organization Profile</h2>
+        <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">
+          Publicly displayed on published job vacancies across SkillMatch.
+        </p>
+      </div>
+
+      <form method="post" action="{% url 'companies:update_company' %}" class="space-y-4">
+        {% csrf_token %}
+        <div>
+          <label class="block text-xs font-semibold mb-1.5" for="comp_name">Company Name</label>
+          <input class="sm-input" type="text" name="name" id="comp_name" value="{{ company.name }}" {% if not is_hr_admin %}disabled{% endif %} />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold mb-1.5" for="comp_ind">Industry</label>
+            <input class="sm-input" type="text" name="industry" id="comp_ind" value="{{ company.industry }}" {% if not is_hr_admin %}disabled{% endif %} />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5" for="comp_web">Website</label>
+            <input class="sm-input" type="url" name="website" id="comp_web" value="{{ company.website }}" {% if not is_hr_admin %}disabled{% endif %} />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5" for="comp_desc">Description</label>
+          <textarea class="sm-input" name="description" id="comp_desc" rows="4" {% if not is_hr_admin %}disabled{% endif %}>{{ company.description }}</textarea>
+        </div>
+
+        {% if is_hr_admin %}
+          <div class="pt-2">
+            <button type="submit" class="px-4 py-2.5 text-xs font-semibold rounded-lg sm-btn-primary">
+              Save Organization
+            </button>
+          </div>
+        {% else %}
+          <div class="sm-alert sm-alert-info text-xs">
+            <span>Only HR Administrators can modify organization details.</span>
+          </div>
+        {% endif %}
+      </form>
+    </div>
+
+    <!-- Authorized Team Members & Add Member Form -->
+    <div class="lg:col-span-6 space-y-6">
+      <div class="sm-card overflow-hidden">
+        <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: var(--sm-border);">
+          <div>
+            <h2 class="font-display text-base font-semibold">Authorized Members</h2>
+            <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">Active recruiter seats scoped to {{ company.name }}</p>
+          </div>
+          <span class="font-mono text-xs tabular-nums" style="color: var(--sm-text-muted);">{{ members|length }} seat{{ members|length|pluralize }}</span>
+        </div>
+
+        <div class="divide-y" style="border-color: var(--sm-border);">
+          {% for m in members %}
+            <div class="px-6 py-3.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="sm-avatar-initials" aria-hidden="true">
+                  {{ m.user.full_name|default:"U"|slice:":1"|upper }}
+                </span>
+                <div class="min-w-0">
+                  <div class="font-semibold text-sm truncate">{{ m.user.full_name }}</div>
+                  <div class="text-xs truncate" style="color: var(--sm-text-muted);">{{ m.user.email }}</div>
+                </div>
+              </div>
+              <span class="sm-badge {% if m.role == 'HR_ADMIN' %}sm-badge-primary{% else %}sm-badge-neutral{% endif %} shrink-0">
+                {{ m.get_role_display }}
+              </span>
+            </div>
+          {% empty %}
+            <div class="p-6 text-xs" style="color: var(--sm-text-muted);">No workspace members found.</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if is_hr_admin %}
+        <div class="sm-card p-6 space-y-4">
+          <div class="pb-3 border-b" style="border-color: var(--sm-border);">
+            <h2 class="font-display text-base font-semibold">Add Team Member</h2>
+            <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">
+              Provision a new Recruiter or HR Administrator account scoped exclusively to {{ company.name }}.
+            </p>
+          </div>
+          <form method="post" action="{% url 'companies:add_member' %}" class="space-y-3.5">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1" for="member_full_name">Full Name</label>
+                <input class="sm-input text-xs" type="text" name="full_name" id="member_full_name" placeholder="Full Name" required />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1" for="member_email">Work Email</label>
+                <input class="sm-input text-xs" type="email" name="email" id="member_email" placeholder="Work Email" required />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1" for="member_password">Temporary Password</label>
+                <input class="sm-input text-xs" type="password" name="password" id="member_password" placeholder="Min 8 characters" required />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1" for="member_role">Workspace Role</label>
+                <select name="role" id="member_role" class="sm-input text-xs">
+                  <option value="RECRUITER">Recruiter</option>
+                  <option value="HR_ADMIN">HR Administrator</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="px-4 py-2.5 text-xs font-semibold rounded-lg sm-btn-primary">
+              Add Member
+            </button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

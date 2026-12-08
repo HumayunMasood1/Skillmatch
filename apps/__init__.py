@@ -1,0 +1,1 @@
+# SkillMatch domain applications package

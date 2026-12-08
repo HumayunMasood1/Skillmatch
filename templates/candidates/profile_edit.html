@@ -1,0 +1,327 @@
+{% extends 'base.html' %}
+
+{% block title %}Candidate Profile — SkillMatch{% endblock %}
+{% block breadcrumb %}Candidate Portal / Profile Management{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="sm-page-header">
+    <div class="space-y-1 max-w-2xl">
+      <h1 class="font-display text-2xl font-bold tracking-tight">Candidate Profile</h1>
+      <p class="text-sm" style="color: var(--sm-text-muted);">
+        Maintain accurate experience, education, and skills for deterministic compatibility scoring across published roles.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+      <a href="{% url 'candidates:resume_manage' %}" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+        Resume Manager
+      </a>
+      <a href="{% url 'candidates:skill_insights' %}" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+        Skill Insights
+      </a>
+      {% if profile.resume_file %}
+        <a href="{% url 'candidates:download_resume' profile.pk %}" class="px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-primary">
+          Download PDF
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if profile.needs_manual_review %}
+    <div class="sm-callout sm-callout-warning flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-0.5 text-xs">
+        <div class="font-semibold" style="color: var(--sm-text);">Resume Parsing Flagged for Review</div>
+        <p style="color: var(--sm-text-muted);">
+          Some fields from your uploaded PDF could not be extracted automatically. Verify your experience, education, and skills below.
+        </p>
+      </div>
+      <a href="{% url 'candidates:resume_manage' %}" class="text-xs font-semibold hover:underline shrink-0" style="color: var(--sm-primary);">
+        Inspect Resume Snapshot
+      </a>
+    </div>
+  {% endif %}
+
+  <!-- Main 12-Col Layout -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Profile Form -->
+    <form method="post" enctype="multipart/form-data" class="lg:col-span-8 sm-card overflow-hidden"
+          x-data="{
+            skillsCsv: '{{ skills_csv|escapejs }}',
+            appendSkill(skillName) {
+              const current = this.skillsCsv.split(',').map(s => s.trim()).filter(Boolean);
+              const exists = current.some(s => s.toLowerCase() === skillName.toLowerCase());
+              if (!exists) {
+                current.push(skillName);
+                this.skillsCsv = current.join(', ');
+              }
+            },
+            hasSkill(skillName) {
+              return this.skillsCsv.split(',').map(s => s.trim().toLowerCase()).includes(skillName.toLowerCase());
+            }
+          }">
+      {% csrf_token %}
+
+      <div class="divide-y" style="border-color: var(--sm-border);">
+        <!-- Section 1: Personal Information -->
+        <section class="p-6 space-y-4">
+          <div>
+            <h2 class="font-display text-base font-semibold">Personal Information</h2>
+            <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">Core identity and contact fields shared when you apply.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold mb-1.5" for="full_name">Full Name</label>
+              <input class="sm-input" type="text" name="full_name" id="full_name" value="{{ profile.full_name }}" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1.5" for="phone">Phone Number</label>
+              <input class="sm-input" type="text" name="phone" id="phone" value="{{ profile.phone }}" placeholder="+1 555 010 2030" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold mb-1.5" for="account_email">Account Email</label>
+              <input class="sm-input opacity-80" type="email" id="account_email" value="{{ profile.email }}" readonly />
+              <p class="text-[11px] mt-1" style="color: var(--sm-text-muted);">Managed by your SkillMatch account.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1.5" for="headline">Professional Headline</label>
+              <input class="sm-input" type="text" name="headline" id="headline" value="{{ profile.headline }}" placeholder="e.g. Backend Python &amp; Django Engineer" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Experience & Education -->
+        <section class="p-6 space-y-4">
+          <div>
+            <h2 class="font-display text-base font-semibold">Experience &amp; Education</h2>
+            <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">Contributes 25% (experience) and 15% (education) to criteria alignment.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold mb-1.5" for="years_experience">Years of Experience</label>
+              <input class="sm-input tabular-nums" type="number" step="0.5" min="0" max="60" name="years_experience" id="years_experience"
+                     value="{{ profile.years_experience|default:'' }}" placeholder="e.g. 3.5" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1.5" for="education_level">Highest Education Level</label>
+              <select name="education_level" id="education_level" class="sm-input">
+                <option value="">Not specified</option>
+                {% for val, label in education_choices %}
+                  {% if val > 0 %}
+                    <option value="{{ val }}" {% if profile.education_level == val %}selected{% endif %}>{{ label }}</option>
+                  {% endif %}
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1.5" for="experience_summary">Experience Summary</label>
+            <textarea class="sm-input" name="experience_summary" id="experience_summary" rows="3"
+                      placeholder="Summarize roles, responsibilities, and measurable engineering outcomes">{{ profile.experience_summary }}</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold mb-1.5" for="education_summary">Education Summary</label>
+              <textarea class="sm-input" name="education_summary" id="education_summary" rows="2"
+                        placeholder="Degree, field of study, institution">{{ profile.education_summary }}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1.5" for="projects_summary">Projects</label>
+              <textarea class="sm-input" name="projects_summary" id="projects_summary" rows="2"
+                        placeholder="Key technical projects or open-source work">{{ profile.projects_summary }}</textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 3: Skills Management -->
+        <section class="p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display text-base font-semibold">Skills Inventory</h2>
+              <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">
+                Enter comma-separated skills you actively hold. Used for required (50%) and preferred (10%) skill alignment.
+              </p>
+            </div>
+            <span class="font-mono text-xs tabular-nums" style="color: var(--sm-text-muted);">
+              {{ profile_skills|length }} saved
+            </span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1.5" for="skills_csv">Skills (comma-separated)</label>
+            <input class="sm-input" type="text" name="skills_csv" id="skills_csv" x-model="skillsCsv" value="{{ skills_csv }}"
+                   placeholder="Python, Django, MySQL, Docker, Redis" />
+          </div>
+
+          {% if skill_suggestions %}
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-semibold" style="color: var(--sm-text-muted);">Quick-add from platform skill catalog:</div>
+              <div class="flex flex-wrap gap-1.5">
+                {% for sname in skill_suggestions %}
+                  <button type="button"
+                          @click="appendSkill('{{ sname|escapejs }}')"
+                          :class="hasSkill('{{ sname|escapejs }}') ? 'sm-chip sm-chip-matched opacity-75' : 'sm-chip hover:border-[var(--sm-primary)] cursor-pointer'"
+                          class="transition-colors">
+                    <span x-text="hasSkill('{{ sname|escapejs }}') ? '✓ {{ sname|escapejs }}' : '+ {{ sname|escapejs }}'">+ {{ sname }}</span>
+                  </button>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+
+          {% if profile_skills %}
+            <div class="pt-1 space-y-1.5">
+              <div class="text-[11px] font-semibold" style="color: var(--sm-text-muted);">Currently saved skills &amp; provenance:</div>
+              <div class="flex flex-wrap gap-1.5">
+                {% for ps in profile_skills %}
+                  <span class="sm-chip {% if ps.source == 'PARSED' %}sm-chip-preferred{% endif %}">
+                    <span>{{ ps.skill.name }}</span>
+                    <span class="text-[10px] opacity-75">· {{ ps.get_source_display }}</span>
+                  </span>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+        </section>
+
+        <!-- Section 4: Optional Quick Resume PDF Upload -->
+        <section class="p-6 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display text-base font-semibold">Resume PDF</h2>
+              <p class="text-xs mt-0.5" style="color: var(--sm-text-muted);">
+                Optional quick upload (max {{ max_file_mb }} MB). Parsed via PyMuPDF without overwriting your manual edits.
+              </p>
+            </div>
+            <a href="{% url 'candidates:resume_manage' %}" class="text-xs font-semibold hover:underline" style="color: var(--sm-primary);">
+              Open Full Resume Manager
+            </a>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5" for="resume_file">Upload New Resume PDF</label>
+            <input class="sm-input" type="file" name="resume_file" id="resume_file" accept="application/pdf,.pdf" />
+          </div>
+        </section>
+
+        <!-- Section 5: Consent & Save -->
+        <section class="p-6 space-y-4">
+          <label class="flex items-start gap-2.5 text-xs leading-relaxed cursor-pointer">
+            <input type="checkbox" name="consent_given" {% if profile.consent_given %}checked{% endif %} class="mt-0.5" />
+            <span>
+              I consent to SkillMatch storing and matching my profile data with organizations I apply to (12-month inactive retention applies).
+            </span>
+          </label>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <p class="text-[11px]" style="color: var(--sm-text-muted);">
+              Saving updates your existing application alignment scores while preserving all recruitment stages and recruiter-verified records.
+            </p>
+            <button type="submit" class="px-5 py-2.5 text-sm font-semibold rounded-lg sm-btn-primary cursor-pointer shrink-0">
+              Save Profile &amp; Recompute Matches
+            </button>
+          </div>
+        </section>
+      </div>
+    </form>
+
+    <!-- Right Column: Readiness Checklist & Resume Status -->
+    <div class="lg:col-span-4 space-y-6">
+      <section class="sm-card p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-sm font-semibold">Profile Readiness</h2>
+            <p class="text-xs mt-0.5 tabular-nums" style="color: var(--sm-text-muted);">
+              {{ completion_done_count }} of {{ completion_items|length }} items complete
+            </p>
+          </div>
+          <span class="font-mono text-base font-bold tabular-nums">{{ completion_pct }}%</span>
+        </div>
+
+        <div class="sm-progress-track" style="height: 0.45rem;">
+          <div class="sm-progress-fill sm-progress-fill-brand" data-sm-progress="{{ completion_pct }}" style="width: {{ completion_pct }}%;"></div>
+        </div>
+
+        <div class="space-y-1">
+          {% for item in completion_items %}
+            <div class="sm-checklist-item text-xs">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="sm-check-mark mt-0.5 {% if item.done %}is-done{% endif %}" aria-hidden="true">
+                  {% if item.done %}
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  {% else %}
+                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
+                    </svg>
+                  {% endif %}
+                </span>
+                <div class="min-w-0">
+                  <div class="{% if item.done %}font-medium{% else %}font-semibold{% endif %} truncate">{{ item.label }}</div>
+                  <div class="text-[11px]" style="color: var(--sm-text-muted);">{{ item.hint }}</div>
+                </div>
+              </div>
+              <span class="text-[11px] font-semibold shrink-0" style="color: {% if item.done %}var(--sm-success){% else %}var(--sm-text-muted){% endif %};">
+                {% if item.done %}Done{% else %}Pending{% endif %}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="sm-card p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display text-sm font-semibold">Stored Resume Status</h2>
+          {% if resume_meta %}
+            {% if profile.needs_manual_review %}
+              {% include 'includes/status_badge.html' with status='MANUAL_REVIEW' label='Review Flagged' %}
+            {% else %}
+              {% include 'includes/status_badge.html' with status='COMPLETED' label='Parsed' %}
+            {% endif %}
+          {% endif %}
+        </div>
+
+        {% if resume_meta %}
+          <div class="space-y-2 text-xs">
+            <div class="font-semibold truncate" title="{{ resume_meta.filename }}">{{ resume_meta.filename }}</div>
+            <div class="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums" style="color: var(--sm-text-muted);">
+              {% if resume_meta.size_kb is not None %}
+                <span>{{ resume_meta.size_kb }} KB</span>
+                <span aria-hidden="true">·</span>
+              {% endif %}
+              {% if resume_meta.sha256_short %}
+                <span>SHA {{ resume_meta.sha256_short }}…</span>
+              {% endif %}
+            </div>
+            <div class="text-[11px]" style="color: var(--sm-text-muted);">
+              {{ resume_meta.parsed_skills|length }} skill(s) extracted by PyMuPDF.
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <a href="{% url 'candidates:resume_manage' %}" class="px-3 py-1.5 text-xs font-semibold rounded-lg sm-btn-secondary">
+              Manage Resume
+            </a>
+            <a href="{% url 'candidates:download_resume' profile.pk %}" class="px-3 py-1.5 text-xs font-semibold rounded-lg sm-btn-secondary">
+              Download
+            </a>
+          </div>
+        {% else %}
+          <p class="text-xs leading-relaxed" style="color: var(--sm-text-muted);">
+            No PDF resume stored yet. Upload one above or open the Resume Manager to extract skills and structured fields automatically.
+          </p>
+          <a href="{% url 'candidates:resume_manage' %}" class="inline-flex px-3.5 py-2 text-xs font-semibold rounded-lg sm-btn-secondary">
+            Go to Resume Manager
+          </a>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% if page_obj and page_obj.paginator.num_pages > 1 %}
+<div class="px-5 py-3.5 border-t flex flex-wrap items-center justify-between gap-3 text-xs" style="border-color: var(--sm-border); color: var(--sm-text-muted);">
+  <div class="tabular-nums">
+    Showing <span class="font-semibold" style="color: var(--sm-text);">{{ page_obj.start_index }}–{{ page_obj.end_index }}</span>
+    of <span class="font-semibold" style="color: var(--sm-text);">{{ page_obj.paginator.count }}</span> records
+  </div>
+  <nav class="sm-pagination" aria-label="Pagination">
+    {% if page_obj.has_previous %}
+      <a class="sm-page-link"
+         href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if status %}&status={{ status|urlencode }}{% endif %}{% if review %}&review={{ review|urlencode }}{% endif %}{% if source %}&source={{ source|urlencode }}{% endif %}{% if action %}&action={{ action|urlencode }}{% endif %}{% if employment_type %}&employment_type={{ employment_type|urlencode }}{% endif %}{% if location %}&location={{ location|urlencode }}{% endif %}{% if experience %}&experience={{ experience|urlencode }}{% endif %}{% if education %}&education={{ education|urlencode }}{% endif %}{% if skill %}&skill={{ skill|urlencode }}{% endif %}{% if sort %}&sort={{ sort|urlencode }}{% endif %}"
+         aria-label="Previous page">
+        Prev
+      </a>
+    {% endif %}
+
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+        <span class="sm-page-link is-active" aria-current="page">{{ num }}</span>
+      {% elif num >= page_obj.number|add:"-2" and num <= page_obj.number|add:"2" %}
+        <a class="sm-page-link"
+           href="?page={{ num }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if status %}&status={{ status|urlencode }}{% endif %}{% if review %}&review={{ review|urlencode }}{% endif %}{% if source %}&source={{ source|urlencode }}{% endif %}{% if action %}&action={{ action|urlencode }}{% endif %}{% if employment_type %}&employment_type={{ employment_type|urlencode }}{% endif %}{% if location %}&location={{ location|urlencode }}{% endif %}{% if experience %}&experience={{ experience|urlencode }}{% endif %}{% if education %}&education={{ education|urlencode }}{% endif %}{% if skill %}&skill={{ skill|urlencode }}{% endif %}{% if sort %}&sort={{ sort|urlencode }}{% endif %}">
+          {{ num }}
+        </a>
+      {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+      <a class="sm-page-link"
+         href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if status %}&status={{ status|urlencode }}{% endif %}{% if review %}&review={{ review|urlencode }}{% endif %}{% if source %}&source={{ source|urlencode }}{% endif %}{% if action %}&action={{ action|urlencode }}{% endif %}{% if employment_type %}&employment_type={{ employment_type|urlencode }}{% endif %}{% if location %}&location={{ location|urlencode }}{% endif %}{% if experience %}&experience={{ experience|urlencode }}{% endif %}{% if education %}&education={{ education|urlencode }}{% endif %}{% if skill %}&skill={{ skill|urlencode }}{% endif %}{% if sort %}&sort={{ sort|urlencode }}{% endif %}"
+         aria-label="Next page">
+        Next
+      </a>
+    {% endif %}
+  </nav>
+</div>
+{% endif %}

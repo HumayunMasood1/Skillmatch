@@ -1,0 +1,213 @@
+/* ==========================================================================
+   SkillMatch Signature Animation System
+   Lightweight compositor-friendly motion utilities respecting reduced-motion
+   ========================================================================== */
+
+:root {
+  --sm-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --sm-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --sm-duration-fast: 150ms;
+  --sm-duration-base: 220ms;
+  --sm-duration-slow: 480ms;
+}
+
+/* Ambient Hero Canvas & Spotlight */
+.sm-ambient-hero {
+  --sm-orb-x: 0px;
+  --sm-orb-y: 0px;
+  --sm-spot-x: 50%;
+  --sm-spot-y: 35%;
+  background:
+    radial-gradient(60% 70% at 85% 15%, color-mix(in srgb, var(--sm-accent) 16%, transparent), transparent 70%),
+    radial-gradient(50% 60% at 10% 80%, color-mix(in srgb, var(--sm-primary-light) 16%, transparent), transparent 70%);
+}
+
+[data-sm-spotlight] {
+  position: relative;
+}
+
+[data-sm-spotlight]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms var(--sm-ease-out);
+  background: radial-gradient(
+    420px circle at var(--sm-spot-x, 50%) var(--sm-spot-y, 50%),
+    var(--sm-spotlight-color, rgba(81, 69, 217, 0.11)),
+    var(--sm-spotlight-accent, rgba(32, 191, 174, 0.06)) 45%,
+    transparent 75%
+  );
+  z-index: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-sm-spotlight].is-spot-active::before {
+    opacity: 1;
+  }
+}
+
+/* Floating Gradient Orbs (Compositor-Only Motion) */
+@keyframes sm-orb-float-a {
+  0%, 100% { transform: translate3d(0px, 0px, 0) scale(1); }
+  50% { transform: translate3d(-24px, 18px, 0) scale(1.07); }
+}
+
+@keyframes sm-orb-float-b {
+  0%, 100% { transform: translate3d(0px, 0px, 0) scale(1); }
+  50% { transform: translate3d(26px, -20px, 0) scale(1.09); }
+}
+
+@keyframes sm-orb-float-c {
+  0%, 100% { transform: translate3d(0px, 0px, 0) scale(1); }
+  50% { transform: translate3d(-18px, -22px, 0) scale(1.06); }
+}
+
+.sm-orb {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(52px);
+  opacity: 0.44;
+  will-change: transform, translate;
+  z-index: 0;
+}
+
+.sm-orb-primary {
+  width: 380px;
+  height: 380px;
+  top: -90px;
+  right: 6%;
+  background: radial-gradient(circle, var(--sm-primary-light), transparent 70%);
+  translate: var(--sm-orb-x) var(--sm-orb-y);
+  animation: sm-orb-float-a 12s ease-in-out infinite;
+}
+
+.sm-orb-accent {
+  width: 320px;
+  height: 320px;
+  bottom: -70px;
+  left: 3%;
+  background: radial-gradient(circle, var(--sm-accent), transparent 70%);
+  translate: calc(var(--sm-orb-x) * -0.85) calc(var(--sm-orb-y) * -0.85);
+  animation: sm-orb-float-b 14s ease-in-out infinite;
+}
+
+.sm-orb-glow {
+  width: 240px;
+  height: 240px;
+  top: 22%;
+  left: 42%;
+  opacity: 0.30;
+  background: radial-gradient(circle, var(--sm-accent), transparent 72%);
+  translate: calc(var(--sm-orb-x) * 0.55) calc(var(--sm-orb-y) * 0.55);
+  animation: sm-orb-float-c 16s ease-in-out infinite;
+}
+
+/* Subtle Page & Card Entrance Transitions */
+@keyframes sm-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.sm-animate-in {
+  animation: sm-fade-up 420ms var(--sm-ease-out) both;
+}
+
+.sm-page-enter {
+  animation: sm-fade-up 280ms var(--sm-ease-out) both;
+}
+
+.sm-delay-1 { animation-delay: 70ms; }
+.sm-delay-2 { animation-delay: 140ms; }
+.sm-delay-3 { animation-delay: 210ms; }
+.sm-delay-4 { animation-delay: 280ms; }
+
+/* Alert / Notification Entrance */
+@keyframes sm-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.sm-toast-enter {
+  animation: sm-toast-in 240ms var(--sm-ease-out) both;
+}
+
+/* Loading & Skeleton Shimmer */
+@keyframes sm-shimmer {
+  0% { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(100%, 0, 0); }
+}
+
+.sm-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--sm-surface-alt);
+  border-radius: var(--sm-radius-sm);
+}
+
+.sm-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--sm-surface) 58%, transparent) 50%,
+    transparent 100%
+  );
+  animation: sm-shimmer 1.5s infinite;
+}
+
+.sm-skeleton-line {
+  height: 0.875rem;
+  width: 100%;
+}
+
+.sm-skeleton-circle {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+}
+
+/* Reduced-Motion Accessibility Enforcement */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .sm-animate-in,
+  .sm-page-enter,
+  .sm-toast-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  #sm-particle-canvas,
+  [data-sm-particles],
+  .sm-orb,
+  [data-sm-spotlight]::before,
+  .sm-skeleton::after {
+    display: none !important;
+  }
+}

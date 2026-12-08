@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+
+{% block title %}Bulk Resume Upload — SkillMatch{% endblock %}
+{% block breadcrumb %}Resumes / Bulk PDF Upload{% endblock %}
+
+{% block workspace_content %}
+<div class="space-y-6">
+  <div class="sm-page-header">
+    <div>
+      <h1 class="font-display text-2xl font-bold tracking-tight">Bulk PDF Resume Upload</h1>
+      <p class="text-sm mt-1" style="color: var(--sm-text-muted);">
+        Upload PDF resumes into your isolated company pool. Files are validated, deduplicated by SHA-256, and queued asynchronously via Celery and Redis.
+      </p>
+    </div>
+    <a href="{% url 'resumes:history' %}" class="px-4 py-2 text-xs font-semibold rounded-lg sm-btn-secondary whitespace-nowrap">
+      View Upload History
+    </a>
+  </div>
+
+  <!-- Upload Rules & Limits Strip -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Accepted Format</div>
+      <div class="font-display text-lg font-bold">PDF Only (.pdf)</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Batch File Cap</div>
+      <div class="font-display text-lg font-bold tabular-nums">50 Files Max</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Per-File Limit</div>
+      <div class="font-display text-lg font-bold tabular-nums">5 MB Max</div>
+    </div>
+    <div class="sm-kpi-card">
+      <div class="text-xs font-semibold" style="color: var(--sm-text-muted);">Combined Batch Limit</div>
+      <div class="font-display text-lg font-bold tabular-nums">100 MB Total</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Upload Form -->
+    <form method="post"
+          enctype="multipart/form-data"
+          class="lg:col-span-8 sm-card p-6 space-y-5"
+          x-data="{
+            isDragging: false,
+            filesMeta: [],
+            totalMb: '0.00',
+            handleFileList(fileList) {
+              const arr = Array.from(fileList || []);
+              this.filesMeta = arr.map((f, idx) => ({
+                key: idx + '-' + f.name + '-' + f.size,
+                name: f.name,
+                sizeMb: (f.size / (1024 * 1024)).toFixed(2),
+                isPdf: f.name.toLowerCase().endsWith('.pdf'),
+                oversize: f.size > 5 * 1024 * 1024
+              }));
+              const sumBytes = arr.reduce((s, f) => s + f.size, 0);
+              this.totalMb = (sumBytes / (1024 * 1024)).toFixed(2);
+            },
+            handleDrop(e) {
+              this.isDragging = false;
+              const dropped = e.dataTransfer && e.dataTransfer.files;
+              if (!dropped || !dropped.length) return;
+              const input = this.$refs.fileInput;
+              if (typeof DataTransfer !== 'undefined') {
+                const dt = new DataTransfer();
+                for (const file of dropped) { dt.items.add(file); }
+                input.files = dt.files;
+              }
+              this.handleFileList(input.files);
+            },
+            clearFiles() {
+              this.$refs.fileInput.value = '';
+              this.filesMeta = [];
+              this.totalMb = '0.00';
+            }
+          }">
+      {% csrf_token %}
+
+      <div>
+        <label class="block text-xs font-semibold mb-1.5" for="vacancy_id">Target Vacancy (Optional)</label>
+        <select name="vacancy_id" id="vacancy_id" class="sm-input">
+          <option value="">General Company Talent Pool Only</option>
+          {% for v in vacancies %}
+            <option value="{{ v.pk }}" {% if selected_vacancy_id == v.pk|stringformat:"s" %}selected{% endif %}>
+              {{ v.title }} ({{ v.get_status_display }})
+            </option>
+          {% endfor %}
+        </select>
+        <p class="text-xs mt-1.5" style="color: var(--sm-text-muted);">
+          When a vacancy is chosen, parsed candidates automatically enter its pipeline and receive deterministic compatibility scores.
+        </p>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="block text-xs font-semibold" for="resumes">Select PDF Resumes</label>
+          <button type="button"
+                  x-show="filesMeta.length > 0"
+                  x-cloak
+                  @click="clearFiles()"
+                  class="text-xs font-semibold hover:underline cursor-pointer"
+                  style="color: var(--sm-text-muted);">
+            Clear Selection
+          </button>
+        </div>
+
+        <label for="resumes"
+               class="sm-dropzone block"
+               :class="{ 'is-dragover': isDragging }"
+               @dragover.prevent="isDragging = true"
+               @dragleave.prevent="isDragging = false"
+               @drop.prevent="handleDrop($event)">
+          <input type="file"
+                 name="resumes"
+                 id="resumes"
+                 x-ref="fileInput"
+                 accept="application/pdf,.pdf"
+                 multiple
+                 required
+                 class="sr-only"
+                 @change="handleFileList($event.target.files)" />
+          <div class="flex flex-col items-center gap-2.5">
+            <span class="sm-empty-icon" aria-hidden="true">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v11m0-11l-4 4m4-4l4 4" />
+              </svg>
+            </span>
+            <div class="text-sm font-semibold">
+              Drop PDF resumes here or <span style="color: var(--sm-primary);" class="underline">browse files</span>
+            </div>
+            <div class="text-xs" style="color: var(--sm-text-muted);">
+              Up to 50 .pdf files · Max 5 MB each · Max 100 MB total
+            </div>
+          </div>
+        </label>
+
+        <!-- Selected File Summary & Preview -->
+        <div x-show="filesMeta.length > 0" x-cloak class="mt-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-semibold tabular-nums">
+              <span x-text="filesMeta.length"></span> file(s) selected · <span x-text="totalMb"></span> MB / 100 MB
+            </span>
+            <span x-show="filesMeta.length > 50 || parseFloat(totalMb) > 100"
+                  class="font-semibold"
+                  style="color: var(--sm-danger);">
+              Exceeds batch limit (50 files / 100 MB)
+            </span>
+          </div>
+
+          <div class="max-h-48 overflow-y-auto rounded-lg border divide-y text-xs"
+               style="border-color: var(--sm-border); background-color: var(--sm-surface-hover);">
+            <template x-for="f in filesMeta" :key="f.key">
+              <div class="px-3.5 py-2 flex items-center justify-between gap-3">
+                <span class="font-mono truncate" x-text="f.name"></span>
+                <div class="flex items-center gap-2 shrink-0 tabular-nums">
+                  <span x-show="!f.isPdf" class="sm-badge sm-badge-danger">Not PDF</span>
+                  <span x-show="f.oversize" class="sm-badge sm-badge-danger">&gt; 5 MB</span>
+                  <span class="font-mono" style="color: var(--sm-text-muted);" x-text="f.sizeMb + ' MB'"></span>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <label class="flex items-start gap-2.5 p-3.5 rounded-lg border text-xs leading-relaxed cursor-pointer"
+             style="background-color: var(--sm-surface-hover); border-color: var(--sm-border);">
+        <input type="checkbox" name="attestation_accepted" required class="mt-0.5" />
+        <span>
+          <strong>Recruiter Attestation:</strong> I confirm that our organization has candidate consent or lawful basis to process these resumes under SkillMatch's privacy and 12-month retention policy.
+        </span>
+      </label>
+
+      <div class="pt-1 flex flex-wrap items-center gap-3">
+        <button type="submit" class="px-5 py-2.5 text-xs font-semibold rounded-lg sm-btn-primary">
+          Upload &amp; Queue Batch
+        </button>
+        <a href="{% url 'resumes:history' %}" class="px-4 py-2.5 text-xs font-semibold rounded-lg sm-btn-secondary">
+          Upload History
+        </a>
+      </div>
+    </form>
+
+    <!-- Workflow Sidebar Info -->
+    <aside class="lg:col-span-4 sm-card p-6 space-y-4">
+      <h2 class="font-display text-base font-semibold">Asynchronous Pipeline</h2>
+      <ol class="space-y-3.5 text-xs" style="color: var(--sm-text-muted);">
+        <li class="space-y-0.5">
+          <div class="font-semibold" style="color: var(--sm-text);">1. Validation &amp; Attestation</div>
+          <p>Checks PDF magic bytes, 5 MB file limit, 50-file cap, 100 MB batch cap, and required attestation.</p>
+        </li>
+        <li class="space-y-0.5">
+          <div class="font-semibold" style="color: var(--sm-text);">2. Duplicate Detection</div>
+          <p>Computes SHA-256 checksums to skip duplicate files within the same batch cleanly.</p>
+        </li>
+        <li class="space-y-0.5">
+          <div class="font-semibold" style="color: var(--sm-text);">3. Celery + Redis Queue</div>
+          <p>Each file runs as an independent background task with automatic transient-failure retries.</p>
+        </li>
+        <li class="space-y-0.5">
+          <div class="font-semibold" style="color: var(--sm-text);">4. PyMuPDF Extraction &amp; Review</div>
+          <p>Extracts skills, experience, and education, flagging incomplete profiles for human review.</p>
+        </li>
+      </ol>
+    </aside>
+  </div>
+</div>
+{% endblock %}
