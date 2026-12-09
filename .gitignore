@@ -1,20 +1,68 @@
+
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+build/
+dist/
+.eggs/
+wheels/
+
+# Django
 *.sqlite3
-.env
-.venv/
-venv/
-media/
+db.sqlite3
+db.sqlite3-journal
+local_settings.py
 staticfiles/
-node_modules/
-.DS_Store
-Thumbs.db
-*.log
+media/
 
-# Celery runtime files
-celerybeat-schedule*
-
-# Environment files
+# Environment files and virtual environments
+.env
 .env.*
 !.env.example
+.venv/
+venv/
+env/
+ENV/
+
+# Celery
+celerybeat-schedule*
+celerybeat.pid
+
+# Redis
+*.rdb
+*.aof
+
+# Node
+node_modules/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# Python tooling
+.mypy_cache/
+.ruff_cache/
+.dmypy.json
+.pyre/
+.pytype/
+
+# IDEs and editors
+.idea/
+.vscode/
+
+# Operating systems
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+tempCodeRunnerFile.py
