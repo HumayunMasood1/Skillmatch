@@ -1,26 +1,89 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}SkillMatch — Intelligent Recruitment Management Platform{% endblock %}
+{% block title %}SkillMatch — Find Talent by Skills, Not Just Keywords{% endblock %}
 
 {% block content %}
+<style>
+  @keyframes sm-mascot-float-a {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -7px, 0); }
+  }
+  @keyframes sm-mascot-float-b {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, 6px, 0); }
+  }
+  @keyframes sm-mascot-float-c {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(4px, -5px, 0); }
+  }
+
+  .sm-mascot-stage {
+    position: relative;
+    background:
+      radial-gradient(68% 68% at 58% 48%, color-mix(in srgb, var(--sm-primary) 13%, transparent) 0%, color-mix(in srgb, var(--sm-accent) 9%, transparent) 58%, transparent 100%);
+  }
+
+  .sm-mascot-pupil {
+    will-change: transform;
+  }
+
+  .sm-mascot-head-group {
+    transform-origin: 184px 206px;
+    will-change: transform;
+  }
+
+  .sm-mascot-eyelid {
+    transform: scaleY(0);
+    transition: transform 95ms ease-in-out;
+    will-change: transform;
+  }
+
+  .sm-mascot-float-card {
+    animation: sm-mascot-float-a 6.2s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .sm-mascot-float-badge {
+    animation: sm-mascot-float-b 5.4s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .sm-mascot-float-search {
+    animation: sm-mascot-float-c 5.8s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sm-mascot-float-card,
+    .sm-mascot-float-badge,
+    .sm-mascot-float-search {
+      animation: none !important;
+      transform: none !important;
+    }
+    .sm-mascot-eyelid {
+      display: none !important;
+    }
+  }
+</style>
+
 <section id="sm-hero-section" data-sm-spotlight class="relative overflow-hidden sm-ambient-hero border-b" style="border-color: var(--sm-border);">
   <div class="sm-orb sm-orb-primary" aria-hidden="true"></div>
   <div class="sm-orb sm-orb-accent" aria-hidden="true"></div>
   <div class="sm-orb sm-orb-glow" aria-hidden="true"></div>
   <canvas id="sm-particle-canvas" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true"></canvas>
 
-  <div class="relative max-w-7xl mx-auto px-6 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-stretch">
-    <div class="lg:col-span-7 flex flex-col justify-center sm-animate-in">
-      <p class="text-xs font-medium mb-3" style="color: var(--sm-text-muted);">
-        Multi-Tenant ATS · PyMuPDF Extraction · Weighted Skill Matching
+  <div class="relative max-w-7xl mx-auto px-6 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+    <div class="lg:col-span-6 flex flex-col justify-center sm-animate-in">
+      <p class="text-xs font-semibold tracking-wider mb-3" style="color: var(--sm-primary);">
+        SkillMatch <span aria-hidden="true" class="mx-1.5" style="color: var(--sm-text-muted);">·</span> <span style="color: var(--sm-text-muted);">FIND. MATCH. GROW.</span>
       </p>
       <h1 class="font-display font-bold tracking-tight leading-tight mb-5"
-          style="font-size: clamp(2.25rem, 4vw, 3.5rem); color: var(--sm-text);">
-        Transparent candidate matching built for structured hiring teams.
+          style="font-size: clamp(2.25rem, 3.8vw, 3.35rem); color: var(--sm-text); text-wrap: balance;">
+        Find talent by skills, not just keywords.
       </h1>
-      <p class="text-base leading-relaxed max-w-2xl mb-8" style="color: var(--sm-text-muted);">
-        SkillMatch isolates every organization's talent pool, extracts verifiable resume data with PyMuPDF, processes up to 50 PDFs per batch through Celery and Redis, and explains every compatibility score without hidden demographic inputs.
+      <p class="text-base leading-relaxed max-w-xl mb-8" style="color: var(--sm-text-muted);">
+        Discover relevant candidates. Understand their skills. Make more informed hiring decisions.
       </p>
       <div class="flex flex-wrap items-center gap-4">
         <a href="{% url 'accounts:register_recruiter' %}" class="px-5 py-3 text-sm font-semibold rounded-lg sm-btn-primary whitespace-nowrap">
@@ -35,55 +98,364 @@
       </div>
     </div>
 
-    <div class="lg:col-span-5 flex sm-animate-in sm-delay-1">
-      <div class="sm-card sm-card-interactive p-6 w-full flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between pb-4 mb-4 border-b" style="border-color: var(--sm-border);">
-            <h2 class="font-display text-base font-semibold">Weighted Scoring Formula</h2>
-            <span class="text-xs font-mono tabular-nums" style="color: var(--sm-text-muted);">100% Scale</span>
-          </div>
-          <div class="space-y-4 text-sm">
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <span>Required Skills Match</span>
-                <span class="font-mono font-semibold tabular-nums">50%</span>
-              </div>
-              <div class="w-full h-1.5 rounded-full overflow-hidden sm-surface-alt">
-                <div class="h-full rounded-full transition-all duration-500" style="width: 50%; background-color: var(--sm-primary);"></div>
-              </div>
-            </div>
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <span>Relevant Experience</span>
-                <span class="font-mono font-semibold tabular-nums">25%</span>
-              </div>
-              <div class="w-full h-1.5 rounded-full overflow-hidden sm-surface-alt">
-                <div class="h-full rounded-full transition-all duration-500" style="width: 25%; background-color: var(--sm-accent);"></div>
-              </div>
-            </div>
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <span>Education Alignment</span>
-                <span class="font-mono font-semibold tabular-nums">15%</span>
-              </div>
-              <div class="w-full h-1.5 rounded-full overflow-hidden sm-surface-alt">
-                <div class="h-full rounded-full transition-all duration-500" style="width: 15%; background-color: var(--sm-primary-light);"></div>
-              </div>
-            </div>
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <span>Preferred Skills Match</span>
-                <span class="font-mono font-semibold tabular-nums">10%</span>
-              </div>
-              <div class="w-full h-1.5 rounded-full overflow-hidden sm-surface-alt">
-                <div class="h-full rounded-full transition-all duration-500" style="width: 10%; background-color: var(--sm-success);"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="mt-6 pt-4 border-t text-xs leading-relaxed" style="border-color: var(--sm-border); color: var(--sm-text-muted);">
-          Non-applicable vacancy criteria redistribute proportionally. Missing candidate fields score 0 and trigger human manual review. Name, age, gender, photo, and address are excluded from scoring.
-        </div>
+    <div class="lg:col-span-6 flex justify-center lg:justify-end sm-animate-in sm-delay-1">
+      <div id="sm-hero-mascot" class="sm-mascot-stage w-full max-w-[520px] rounded-3xl p-2 sm:p-3">
+        <svg viewBox="0 0 520 460"
+             class="w-full h-auto block select-none overflow-visible"
+             role="img"
+             aria-label="SkillMatch 3D-style recruitment advisor mascot presenting candidate skill matches">
+          <defs>
+            <!-- Soft Backdrop & Orbital Gradients -->
+            <radialGradient id="sm-halo-bg" cx="54%" cy="46%" r="52%">
+              <stop offset="0%" stop-color="#8B80F9" stop-opacity="0.28" />
+              <stop offset="55%" stop-color="#20BFAE" stop-opacity="0.14" />
+              <stop offset="100%" stop-color="#5145D9" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="sm-orbit-grad" x1="0%" y1="50%" x2="100%" y2="50%">
+              <stop offset="0%" stop-color="#5145D9" stop-opacity="0.08" />
+              <stop offset="45%" stop-color="#7267EC" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#20BFAE" stop-opacity="0.65" />
+            </linearGradient>
+
+            <!-- 3D Character Lighting Gradients -->
+            <radialGradient id="sm-skin-grad" cx="42%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#FFE4D2" />
+              <stop offset="55%" stop-color="#FAC7A8" />
+              <stop offset="100%" stop-color="#E59C79" />
+            </radialGradient>
+            <linearGradient id="sm-neck-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#D98D6A" />
+              <stop offset="55%" stop-color="#F6BFA0" />
+              <stop offset="100%" stop-color="#EEAD8B" />
+            </linearGradient>
+            <linearGradient id="sm-hair-grad" x1="15%" y1="0%" x2="85%" y2="100%">
+              <stop offset="0%" stop-color="#FFE6AF" />
+              <stop offset="48%" stop-color="#F4B867" />
+              <stop offset="100%" stop-color="#C67F35" />
+            </linearGradient>
+            <linearGradient id="sm-hair-highlight" x1="0%" y1="0%" x2="100%" y2="80%">
+              <stop offset="0%" stop-color="#FFF2CC" />
+              <stop offset="100%" stop-color="#F6C374" stop-opacity="0" />
+            </linearGradient>
+
+            <!-- Suit, Shirt & Tie -->
+            <linearGradient id="sm-suit-grad" gradientUnits="userSpaceOnUse" x1="105" y1="212" x2="295" y2="436">
+              <stop offset="0%" stop-color="#2B3186" />
+              <stop offset="45%" stop-color="#171A50" />
+              <stop offset="100%" stop-color="#0E1036" />
+            </linearGradient>
+            <linearGradient id="sm-lapel-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#313894" />
+              <stop offset="100%" stop-color="#171A50" />
+            </linearGradient>
+            <linearGradient id="sm-tie-grad" x1="20%" y1="0%" x2="80%" y2="100%">
+              <stop offset="0%" stop-color="#7B70F7" />
+              <stop offset="55%" stop-color="#5145D9" />
+              <stop offset="100%" stop-color="#372BA8" />
+            </linearGradient>
+            <linearGradient id="sm-shirt-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFFFFF" />
+              <stop offset="100%" stop-color="#DFE3F7" />
+            </linearGradient>
+
+            <!-- Laptop Metallic Shading -->
+            <linearGradient id="sm-laptop-grad" x1="10%" y1="0%" x2="90%" y2="100%">
+              <stop offset="0%" stop-color="#EAEBF8" />
+              <stop offset="55%" stop-color="#CBD0E8" />
+              <stop offset="100%" stop-color="#A8B0D2" />
+            </linearGradient>
+
+            <!-- Eye Iris -->
+            <radialGradient id="sm-iris-grad" cx="40%" cy="38%" r="60%">
+              <stop offset="0%" stop-color="#5366DF" />
+              <stop offset="68%" stop-color="#252E72" />
+              <stop offset="100%" stop-color="#141842" />
+            </radialGradient>
+
+            <!-- Floating UI Element Gradients -->
+            <linearGradient id="sm-briefcase-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#7A6FF7" />
+              <stop offset="100%" stop-color="#483CC4" />
+            </linearGradient>
+            <radialGradient id="sm-search-grad" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#857BF8" />
+              <stop offset="65%" stop-color="#5145D9" />
+              <stop offset="100%" stop-color="#382DA6" />
+            </radialGradient>
+
+            <!-- Soft Drop Shadows -->
+            <filter id="sm-soft-shadow" x="-18%" y="-18%" width="140%" height="145%">
+              <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#171A50" flood-opacity="0.16" />
+            </filter>
+
+            <!-- Strict Eye Socket Clips so pupils never exit natural bounds -->
+            <clipPath id="sm-clip-eye-l">
+              <ellipse cx="163" cy="134" rx="10.2" ry="7.4" />
+            </clipPath>
+            <clipPath id="sm-clip-eye-r">
+              <ellipse cx="204" cy="134" rx="10.2" ry="7.4" />
+            </clipPath>
+          </defs>
+
+          <!-- Ambient Soft Backdrop & Restrained Geometric Dots -->
+          <circle cx="272" cy="222" r="196" fill="url(#sm-halo-bg)" />
+          <g fill="#5145D9" fill-opacity="0.18">
+            <circle cx="48" cy="64" r="2.2" /><circle cx="64" cy="64" r="2.2" /><circle cx="80" cy="64" r="2.2" /><circle cx="96" cy="64" r="2.2" />
+            <circle cx="48" cy="80" r="2.2" /><circle cx="64" cy="80" r="2.2" /><circle cx="80" cy="80" r="2.2" /><circle cx="96" cy="80" r="2.2" />
+            <circle cx="48" cy="96" r="2.2" /><circle cx="64" cy="96" r="2.2" /><circle cx="80" cy="96" r="2.2" /><circle cx="96" cy="96" r="2.2" />
+            <circle cx="424" cy="336" r="2.2" /><circle cx="440" cy="336" r="2.2" /><circle cx="456" cy="336" r="2.2" />
+            <circle cx="424" cy="352" r="2.2" /><circle cx="440" cy="352" r="2.2" /><circle cx="456" cy="352" r="2.2" />
+          </g>
+          <circle cx="484" cy="112" r="5" fill="#20BFAE" fill-opacity="0.55" />
+          <circle cx="468" cy="88" r="3" fill="#5145D9" fill-opacity="0.4" />
+
+          <!-- Back Orbital Ring -->
+          <path d="M 48 242 C 92 172, 412 162, 474 224"
+                fill="none"
+                stroke="url(#sm-orbit-grad)"
+                stroke-width="1.6"
+                stroke-opacity="0.45" />
+
+          <!-- Floating Recruitment Elements (Background/Right) -->
+          <g class="sm-mascot-float-card" filter="url(#sm-soft-shadow)">
+            <g transform="translate(274 104) rotate(-5)">
+              <rect x="0" y="0" width="166" height="102" rx="15"
+                    fill="var(--sm-surface)" fill-opacity="0.94"
+                    stroke="var(--sm-border)" stroke-width="1.5" />
+              <!-- Profile Avatar Silhouette -->
+              <circle cx="34" cy="51" r="20" fill="#ECEEFB" />
+              <circle cx="34" cy="44" r="7.5" fill="#5145D9" />
+              <path d="M 20 64 C 22 55, 46 55, 48 64" fill="#5145D9" />
+              <!-- Structured Skill Bars -->
+              <rect x="66" y="29" width="78" height="7.5" rx="3.75" fill="#5145D9" fill-opacity="0.22" />
+              <rect x="66" y="44" width="64" height="6.5" rx="3.25" fill="#5145D9" fill-opacity="0.15" />
+              <rect x="66" y="57" width="48" height="6.5" rx="3.25" fill="#20BFAE" fill-opacity="0.32" />
+              <!-- Match Rating Stars -->
+              <g transform="translate(66 72)" fill="#F59E0B">
+                <polygon points="6,0 7.7,3.6 11.7,4.2 8.8,7 9.5,11 6,9.1 2.5,11 3.2,7 0.3,4.2 4.3,3.6" />
+                <polygon transform="translate(15 0)" points="6,0 7.7,3.6 11.7,4.2 8.8,7 9.5,11 6,9.1 2.5,11 3.2,7 0.3,4.2 4.3,3.6" />
+                <polygon transform="translate(30 0)" points="6,0 7.7,3.6 11.7,4.2 8.8,7 9.5,11 6,9.1 2.5,11 3.2,7 0.3,4.2 4.3,3.6" />
+                <polygon transform="translate(45 0)" points="6,0 7.7,3.6 11.7,4.2 8.8,7 9.5,11 6,9.1 2.5,11 3.2,7 0.3,4.2 4.3,3.6" />
+                <polygon transform="translate(60 0)" fill="#CBD5E1" points="6,0 7.7,3.6 11.7,4.2 8.8,7 9.5,11 6,9.1 2.5,11 3.2,7 0.3,4.2 4.3,3.6" />
+              </g>
+            </g>
+          </g>
+
+          <!-- Floating 3D Briefcase -->
+          <g class="sm-mascot-float-badge" filter="url(#sm-soft-shadow)">
+            <g transform="translate(332 54) rotate(-5)">
+              <path d="M 16 10 V 5 C 16 2.5 18 1 21 1 H 31 C 34 1 36 2.5 36 5 V 10"
+                    fill="none" stroke="#5145D9" stroke-width="4" stroke-linecap="round" />
+              <rect x="2" y="9" width="48" height="34" rx="9" fill="url(#sm-briefcase-grad)" />
+              <path d="M 2 18 Q 26 24 50 18" fill="none" stroke="#A59DFB" stroke-width="1.6" stroke-opacity="0.7" />
+              <rect x="22" y="18" width="8" height="6" rx="2" fill="#ECEEFB" />
+            </g>
+          </g>
+
+          <!-- Floating 3D Search Bubble -->
+          <g class="sm-mascot-float-search" filter="url(#sm-soft-shadow)">
+            <g transform="translate(432 122)">
+              <path d="M 28 0 C 43.5 0 56 12.5 56 28 C 56 35 53.3 41.4 49 46.3 L 52 54 L 42.5 50.8 C 38.2 53.9 33.3 56 28 56 C 12.5 56 0 43.5 0 28 C 0 12.5 12.5 0 28 0 Z"
+                    fill="url(#sm-search-grad)" />
+              <circle cx="26" cy="26" r="10.5" fill="none" stroke="#FFFFFF" stroke-width="3.2" />
+              <line x1="33.5" y1="33.5" x2="41.5" y2="41.5" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" />
+            </g>
+          </g>
+
+          <!-- Subtle Lower-Right Orbital Arc (clear of hands & torso) -->
+          <path d="M 378 286 C 424 276, 456 254, 474 224"
+                fill="none"
+                stroke="url(#sm-orbit-grad)"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-opacity="0.5" />
+
+          <!-- Character Ground Contact Shadow -->
+          <ellipse cx="186" cy="442" rx="112" ry="12" fill="#171A50" fill-opacity="0.12" />
+
+          <!-- Character Torso, Arms & Navy Blazer -->
+          <g id="sm-mascot-body" filter="url(#sm-soft-shadow)">
+            <!-- Blazer Torso (Continuous Clavicle Slope to Tapered Waist & Hem) -->
+            <path d="M 148 214 C 128 216, 110 222, 102 238 L 116 294 L 122 354 L 116 436 H 252 L 246 354 L 252 294 L 266 238 C 258 222, 240 216, 220 214 Z"
+                  fill="url(#sm-suit-grad)" />
+
+            <!-- Crisp Dress Shirt V-Front & Collar -->
+            <polygon points="154,210 214,210 184,322" fill="url(#sm-shirt-grad)" />
+            <polygon points="156,204 184,228 164,238 148,214" fill="#FFFFFF" stroke="#D7DCF4" stroke-width="1" />
+            <polygon points="212,204 184,228 204,238 220,214" fill="#FFFFFF" stroke="#D7DCF4" stroke-width="1" />
+
+            <!-- Royal Purple Tie -->
+            <path d="M 176 226 L 192 226 L 190 241 L 178 241 Z" fill="#685DF0" />
+            <path d="M 178 241 L 190 241 L 197 332 L 184 348 L 171 332 Z" fill="url(#sm-tie-grad)" />
+
+            <!-- Structured Suit Lapels & Jacket Button -->
+            <path d="M 148 214 L 166 244 L 146 260 L 168 326 L 184 352 L 138 268 Z" fill="url(#sm-lapel-grad)" />
+            <path d="M 220 214 L 202 244 L 222 260 L 200 326 L 184 352 L 230 268 Z" fill="url(#sm-lapel-grad)" />
+            <circle cx="184" cy="368" r="4.2" fill="#0E1036" stroke="#313894" stroke-width="1.2" />
+
+            <!-- Viewer's Right Arm: Naturally Hanging Upper Arm, Smooth Bent Elbow & Relaxed Open-Palm Gesture -->
+            <path d="M 226 215 C 250 218, 268 226, 276 246 C 280 260, 281 275, 285 286 C 288 291, 297 290, 324 280 L 334 300 C 310 315, 288 325, 270 326 C 256 327, 250 316, 249 294 C 248 274, 245 256, 238 238 Z"
+                  fill="url(#sm-suit-grad)" />
+            <!-- Tailored Shoulder & Elbow Creases (Viewer's Right) -->
+            <path d="M 244 242 C 249 262, 251 284, 251 302"
+                  fill="none" stroke="#0A0C2B" stroke-width="2" stroke-linecap="round" stroke-opacity="0.45" />
+            <path d="M 256 226 C 270 234, 276 254, 278 278"
+                  fill="none" stroke="#4249B0" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.3" />
+            <path d="M 272 296 Q 282 294 288 287"
+                  fill="none" stroke="#0A0C2B" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.45" />
+            <!-- White Shirt Cuff (Viewer's Right) -->
+            <path d="M 323 281 L 331 278 C 333 277, 335 279, 336 281 L 341 294 C 342 296, 341 298, 339 299 L 332 301 Z"
+                  fill="#F4F5FC" stroke="#D5DBF2" stroke-width="0.9" />
+            <path d="M 323 280 L 333 300" fill="none" stroke="#0A0C2B" stroke-width="1.8" stroke-opacity="0.45" />
+            <!-- Relaxed Welcoming Open-Palm Hand -->
+            <path d="M 332 283 C 336 274, 343 266, 349 265 C 352 265, 353 269, 349 273 C 346 276, 345 279, 348 281 C 356 277, 366 271, 373 270 C 376 270, 377 273, 373 276 L 363 282 L 377 277 C 380 277, 381 280, 377 282 L 364 287 L 374 284 C 377 284, 377 287, 373 289 L 362 292 C 369 291, 369 294, 364 295 C 356 298, 346 300, 338 297 Z"
+                  fill="url(#sm-skin-grad)" />
+            <path d="M 346 285 Q 354 289 360 287 M 360 282 L 369 279 M 361 287 L 369 285"
+                  fill="none" stroke="#D48462" stroke-width="1.15" stroke-linecap="round" stroke-opacity="0.48" />
+
+            <!-- Viewer's Left Arm: Connected Deltoid, Upper Arm & Forearm Cradling Laptop Close to Body -->
+            <path d="M 136 216 C 116 220, 102 228, 94 244 C 84 266, 80 298, 82 329 C 84 354, 100 374, 134 377 L 138 355 C 115 352, 106 340, 106 319 C 106 297, 115 266, 124 242 Z"
+                  fill="url(#sm-suit-grad)" />
+            <!-- Tailored Shoulder & Elbow Creases (Viewer's Left) -->
+            <path d="M 122 242 C 116 264, 114 286, 116 304"
+                  fill="none" stroke="#0A0C2B" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55" />
+            <path d="M 114 226 C 98 236, 90 264, 88 304"
+                  fill="none" stroke="#4249B0" stroke-width="2.6" stroke-linecap="round" stroke-opacity="0.32" />
+            <!-- White Shirt Cuff (Viewer's Left) -->
+            <path d="M 136 356 L 145 357 C 147 357, 148 359, 147 362 L 145 374 C 144 376, 142 378, 140 377 L 132 376 Z"
+                  fill="#F4F5FC" stroke="#D5DBF2" stroke-width="0.9" />
+            <path d="M 137 355 L 133 377" fill="none" stroke="#0A0C2B" stroke-width="1.8" stroke-opacity="0.45" />
+
+            <!-- Sleek Metallic Laptop Tucked Naturally Against Torso -->
+            <g transform="translate(94 274) rotate(-6)">
+              <rect x="0" y="0" width="134" height="90" rx="11"
+                    fill="url(#sm-laptop-grad)"
+                    stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="1.2" />
+              <rect x="3" y="83" width="140" height="7" rx="3.5" fill="#9DA6CB" />
+              <!-- Subtle SkillMatch 'S' Brand Emblem on Laptop -->
+              <g transform="translate(57 35)">
+                <rect x="0" y="0" width="20" height="20" rx="6" fill="#5145D9" fill-opacity="0.14" />
+                <path d="M 13.8 5.6 C 11.8 4.2, 8.2 4.0, 6.6 5.9 C 5.0 7.7, 6.8 9.6, 9.6 10.4 C 12.4 11.2, 14.4 12.7, 13.0 14.9 C 11.5 17.0, 7.6 16.9, 5.6 15.2"
+                      fill="none" stroke="#5145D9" stroke-width="2.4" stroke-linecap="round" />
+              </g>
+            </g>
+
+            <!-- Hand Cradling Laptop Base Naturally (Thumb on Bezel, Fingers Under Rim) -->
+            <path d="M 144 358 C 148 349, 152 344, 157 346 C 161 348, 161 355, 157 360 L 179 358 C 184 358, 187 361, 186 365 C 185 369, 180 371, 173 372 L 155 375 C 148 376, 143 374, 142 371 Z"
+                  fill="url(#sm-skin-grad)" />
+            <path d="M 160 363 Q 171 362 182 363 M 159 368 Q 170 368 178 368 M 149 360 Q 153 356 156 360"
+                  fill="none" stroke="#D48462" stroke-width="1.15" stroke-linecap="round" stroke-opacity="0.48" />
+          </g>
+
+          <!-- Head & Expressive Face Group (Subtle Tilt Target) -->
+          <g id="sm-mascot-head" class="sm-mascot-head-group">
+            <!-- Neck & Chin Shadow -->
+            <path d="M 164 182 H 204 V 216 C 204 226, 164 226, 164 216 Z" fill="url(#sm-neck-grad)" />
+            <ellipse cx="184" cy="192" rx="20" ry="7" fill="#C97C5A" fill-opacity="0.35" />
+
+            <!-- Ears -->
+            <ellipse cx="137" cy="142" rx="9.5" ry="14" fill="#F0AA88" />
+            <path d="M 135 136 Q 140 142 135 148" fill="none" stroke="#C97C5A" stroke-width="1.8" stroke-linecap="round" />
+            <ellipse cx="231" cy="142" rx="9.5" ry="14" fill="#F0AA88" />
+            <path d="M 233 136 Q 228 142 233 148" fill="none" stroke="#C97C5A" stroke-width="1.8" stroke-linecap="round" />
+
+            <!-- Sculpted 3D Head Silhouette -->
+            <path d="M 140 124 C 140 88, 228 88, 228 124 C 228 156, 215 190, 184 192 C 153 190, 140 156, 140 124 Z"
+                  fill="url(#sm-skin-grad)" />
+
+            <!-- Subtle Warm Cheek Shading -->
+            <ellipse cx="155" cy="154" rx="11" ry="6.5" fill="#F08A72" fill-opacity="0.22" />
+            <ellipse cx="213" cy="154" rx="11" ry="6.5" fill="#F08A72" fill-opacity="0.22" />
+
+            <!-- Nose Bridge & Tip -->
+            <path d="M 183 134 C 185 142, 187 148, 185 152 C 184 154, 179 154, 178 152"
+                  fill="none" stroke="#D48462" stroke-width="2.2" stroke-linecap="round" />
+
+            <!-- Friendly Confident Smile -->
+            <path d="M 166 164 Q 184 179 202 164 Q 184 167 166 164 Z" fill="#FFFFFF" />
+            <path d="M 165 163.5 Q 184 180 203 163.5" fill="none" stroke="#B65B4A" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M 176 175 Q 184 178 192 175" fill="none" stroke="#DC8772" stroke-width="1.5" stroke-linecap="round" />
+
+            <!-- LEFT EYE SOCKET (Clipped Sclera + Independent Pupil + Blink Lid) -->
+            <g>
+              <ellipse cx="163" cy="134" rx="10.5" ry="7.8" fill="#FFFFFF" />
+              <g clip-path="url(#sm-clip-eye-l)">
+                <!-- Subtle Upper Lid Shadow inside Sclera -->
+                <ellipse cx="163" cy="126.5" rx="11" ry="3.2" fill="#171A50" fill-opacity="0.1" />
+                <!-- Moving Pupil & Iris Group -->
+                <g id="sm-eye-left-pupil"
+                   class="sm-mascot-pupil"
+                   data-eye-cx="163"
+                   data-eye-cy="134"
+                   data-max-rx="3.6"
+                   data-max-ry="2.2">
+                  <circle cx="163" cy="134" r="5.5" fill="url(#sm-iris-grad)" />
+                  <circle cx="163" cy="134" r="2.9" fill="#0B0E2A" />
+                  <circle cx="164.8" cy="132.1" r="1.45" fill="#FFFFFF" />
+                  <circle cx="161.4" cy="135.7" r="0.65" fill="#FFFFFF" fill-opacity="0.82" />
+                </g>
+                <!-- Natural Blink Eyelid -->
+                <rect id="sm-eyelid-left"
+                      class="sm-mascot-eyelid"
+                      x="151" y="125" width="24" height="18"
+                      fill="#F6C3A4"
+                      style="transform-origin: 163px 125.5px;" />
+              </g>
+              <path d="M 152.5 133 C 156 125.5, 170 125.5, 173.5 133"
+                    fill="none" stroke="#1E224F" stroke-width="2" stroke-linecap="round" />
+            </g>
+
+            <!-- RIGHT EYE SOCKET (Clipped Sclera + Independent Pupil + Blink Lid) -->
+            <g>
+              <ellipse cx="204" cy="134" rx="10.5" ry="7.8" fill="#FFFFFF" />
+              <g clip-path="url(#sm-clip-eye-r)">
+                <ellipse cx="204" cy="126.5" rx="11" ry="3.2" fill="#171A50" fill-opacity="0.1" />
+                <g id="sm-eye-right-pupil"
+                   class="sm-mascot-pupil"
+                   data-eye-cx="204"
+                   data-eye-cy="134"
+                   data-max-rx="3.6"
+                   data-max-ry="2.2">
+                  <circle cx="204" cy="134" r="5.5" fill="url(#sm-iris-grad)" />
+                  <circle cx="204" cy="134" r="2.9" fill="#0B0E2A" />
+                  <circle cx="205.8" cy="132.1" r="1.45" fill="#FFFFFF" />
+                  <circle cx="202.4" cy="135.7" r="0.65" fill="#FFFFFF" fill-opacity="0.82" />
+                </g>
+                <rect id="sm-eyelid-right"
+                      class="sm-mascot-eyelid"
+                      x="192" y="125" width="24" height="18"
+                      fill="#F6C3A4"
+                      style="transform-origin: 204px 125.5px;" />
+              </g>
+              <path d="M 193.5 133 C 197 125.5, 211 125.5, 214.5 133"
+                    fill="none" stroke="#1E224F" stroke-width="2" stroke-linecap="round" />
+            </g>
+
+            <!-- Eyebrows -->
+            <path d="M 151 119 Q 163 114 174 118" fill="none" stroke="#B77535" stroke-width="3.2" stroke-linecap="round" />
+            <path d="M 193 118 Q 204 114 216 119" fill="none" stroke="#B77535" stroke-width="3.2" stroke-linecap="round" />
+
+            <!-- Modern Navy Eyeglasses -->
+            <g fill="none" stroke="#171A50" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="147" y="123" width="31" height="22" rx="7.5" fill="#FFFFFF" fill-opacity="0.08" />
+              <rect x="189" y="123" width="31" height="22" rx="7.5" fill="#FFFFFF" fill-opacity="0.08" />
+              <path d="M 178 132 Q 183.5 129.5 189 132" />
+              <line x1="147" y1="131" x2="139" y2="133" stroke-width="2.4" />
+              <line x1="220" y1="131" x2="228" y2="133" stroke-width="2.4" />
+            </g>
+            <!-- Subtle Lens Specular Sheen -->
+            <path d="M 152 127 L 159 127" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round" />
+            <path d="M 194 127 L 201 127" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round" />
+
+            <!-- Sculpted 3D Golden Blonde Hair -->
+            <path d="M 136 126 C 128 96, 144 64, 178 60 C 194 52, 224 62, 232 88 C 239 102, 236 120, 228 130 C 225 110, 214 96, 194 94 C 184 102, 162 104, 148 98 C 142 106, 140 116, 136 126 Z"
+                  fill="url(#sm-hair-grad)" />
+            <path d="M 152 84 C 166 64, 198 62, 216 78 C 202 74, 176 76, 152 84 Z"
+                  fill="url(#sm-hair-highlight)" />
+            <path d="M 164 96 C 176 85, 196 84, 210 94"
+                  fill="none" stroke="#FFF0C4" stroke-opacity="0.65" stroke-width="2.4" stroke-linecap="round" />
+          </g>
+        </svg>
       </div>
     </div>
   </div>
@@ -115,4 +487,5 @@
 
 {% block extra_js %}
 <script src="{% static 'js/particles.js' %}?v=3"></script>
+<script src="{% static 'js/hero-mascot.js' %}?v=1"></script>
 {% endblock %}

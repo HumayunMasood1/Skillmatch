@@ -2220,3 +2220,39 @@ class Phase3CandidateWorkspaceTests(TestCase):
         self.assertNotIn('TOP_SECRET_RECRUITER_NOTE_DO_NOT_LEAK', html)
 
 
+class LandingHeroMascotTests(TestCase):
+    def test_landing_renders_updated_hero_copy_ctas_and_layered_mascot(self):
+        res = self.client.get(reverse('core:landing'))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode('utf-8')
+
+        self.assertIn('FIND. MATCH. GROW.', html)
+        self.assertIn('Find talent by skills, not just keywords.', html)
+        self.assertIn('Discover relevant candidates. Understand their skills. Make more informed hiring decisions.', html)
+
+        self.assertIn(reverse('accounts:register_recruiter'), html)
+        self.assertIn(reverse('accounts:register_candidate'), html)
+        self.assertIn(reverse('vacancies:list'), html)
+
+        self.assertIn('id="sm-hero-mascot"', html)
+        self.assertIn('id="sm-eye-left-pupil"', html)
+        self.assertIn('id="sm-eye-right-pupil"', html)
+        self.assertIn('id="sm-clip-eye-l"', html)
+        self.assertIn('id="sm-clip-eye-r"', html)
+        self.assertNotIn('sm-teal-disc-grad', html)
+        self.assertNotIn('sm-teal-glow', html)
+        self.assertIn('/static/js/hero-mascot.js', html)
+
+    def test_mascot_not_included_on_authenticated_dashboard_or_settings(self):
+        user = User.objects.create_user(
+            email='dash.check@nova.test', password='Password123!', full_name='Dash Check', role=UserRole.CANDIDATE
+        )
+        self.client.force_login(user)
+        for url_name in ('core:dashboard', 'core:settings'):
+            res = self.client.get(reverse(url_name))
+            self.assertEqual(res.status_code, 200)
+            html = res.content.decode('utf-8')
+            self.assertNotIn('sm-hero-mascot', html)
+            self.assertNotIn('hero-mascot.js', html)
+
+
